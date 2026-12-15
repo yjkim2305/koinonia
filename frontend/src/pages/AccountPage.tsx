@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { changePassword, getMyInfo } from '../api/user';
+import { changePassword } from '../api/user';
 import { getErrorMessage } from '../api/client';
 import { roleLabel } from '../api/auth';
 import { useAuth } from '../contexts/auth';
+import { useMyInfo } from '../hooks/useMyInfo';
 import { positionLabels } from '../lib/titles';
 import PasswordFields from '../components/PasswordFields';
 
@@ -12,7 +12,7 @@ export default function AccountPage() {
   const { user } = useAuth();
   const t = user?.titles;
   const titles = positionLabels(t);
-  const info = useQuery({ queryKey: ['my-info', user?.id], queryFn: getMyInfo });
+  const info = useMyInfo();
   const show = (value: string | null | undefined) =>
     info.isPending ? '…' : info.isError ? '불러오지 못했어요' : value || '미등록';
   const [current, setCurrent] = useState('');

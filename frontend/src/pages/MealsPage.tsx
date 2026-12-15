@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Navigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   canManage, deleteMeal, getMealBoard, saveMeal, saveTeam, setDish,
@@ -7,6 +8,7 @@ import {
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
 import { useDialog } from '../contexts/dialog';
+import { useCanMeals } from '../hooks/useMyInfo';
 import { addDays, upcomingSunday, WEEKDAYS } from '../lib/weekly';
 
 const fmtDate = (iso: string) => {
@@ -156,10 +158,11 @@ function TeamForm({ team, candidates, onClose }: { team: MealTeamInfo; candidate
 /** 식조: 날짜별 반찬(우리 조 것만 내려온다)과 조 편성. */
 export default function MealsPage() {
   const dialog = useDialog();
+  const allowed = useCanMeals();
   const [mealForm, setMealForm] = useState<Meal | 'new' | null>(null);
   const [teamForm, setTeamForm] = useState<MealTeamInfo | null>(null);
   // 여러 명이 같은 때 적으므로 화면을 열거나 돌아올 때마다 새로 받는다(글자뿐이라 작다)
-  const board = useQuery({ queryKey: ['meals'], queryFn: getMealBoard, staleTime: 0, refetchOnWindowFocus: true });
+  const board = useQuery({ queryKey: ['meals'], queryFn: getMealBoard, staleTime: 0, refetchOnWindowFocus: true, enabled: !!allowed });
   const remove = useMealMutation(deleteMeal);
 
   const confirmRemove = async (m: Meal) => {
@@ -168,6 +171,9 @@ export default function MealsPage() {
       confirmText: '삭제', danger: true,
     })) remove.mutate(m.id, { onError: e => { void dialog.error(e); } });
   };
+
+  // 조가 없는 사람이 주소로 들어오면 처음 화면으로
+  if (allowed === false) return <Navigate to="/" replace />;
 
   const data = board.data;
   const managed = data?.teams.filter(t => canManage(t.role)) ?? [];
