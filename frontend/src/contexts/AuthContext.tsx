@@ -18,7 +18,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(setUser, () => setUser(null))
       .finally(() => setIsLoading(false));
 
-    // 세션이 밖에서 끝난 경우(토큰 갱신 실패 = 관리자 "전체 로그아웃"·비밀번호 재설정, 다른 탭 로그아웃)
+    // 세션이 밖에서 끝난 경우(토큰 갱신 실패 = 관리자의 비밀번호 초기화, 다른 탭 로그아웃)
     // 화면도 비로그인으로 되돌리고 이전 사람의 캐시를 지운다.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
       if (event === 'SIGNED_OUT') {

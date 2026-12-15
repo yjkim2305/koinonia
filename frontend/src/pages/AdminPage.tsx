@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  createUsers, deleteUser, getUsers, logoutAll, resetPassword, setPermissions, setTitles,
+  createUsers, deleteUser, getUsers, resetPassword, setPermissions, setTitles,
   type AdminUser, type NewMember,
 } from '../api/admin';
 import { PERMISSIONS, roleLabel, type Permission } from '../api/auth';
@@ -150,16 +150,8 @@ export default function AdminPage() {
     id: u.id,
     permissions: u.permissions.includes(key) ? u.permissions.filter(p => p !== key) : [...u.permissions, key],
   });
-  const logoutMutation = useMutation({
-    mutationFn: (u: AdminUser) => logoutAll(u.id),
-    onSuccess: (_, u) => { void dialog.alert({ message: `${u.name} 님의 모든 기기를 로그아웃했어요.`, tone: 'success' }); },
-    onError,
-  });
   const deleteMutation = useMutation({ mutationFn: (u: AdminUser) => deleteUser(u.id), onSuccess: refresh, onError });
 
-  const confirmLogout = async (u: AdminUser) => {
-    if (await dialog.confirm({ message: `${u.name} 님의 모든 기기를 로그아웃할까요?` })) logoutMutation.mutate(u);
-  };
   const confirmDelete = async (u: AdminUser) => {
     if (await dialog.confirm({
       title: '회원 삭제', message: `${u.name} 님을 삭제할까요? 읽기표와 형광펜 기록도 지워지고 되돌릴 수 없어요.`,
@@ -207,7 +199,6 @@ export default function AdminPage() {
                   {u.role !== 'ADMIN' && (
                     <button type="button" className="btn btn-sm btn-secondary" onClick={() => setResetting(u)}>비밀번호 초기화</button>
                   )}
-                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => void confirmLogout(u)}>전체 로그아웃</button>
                   {u.role !== 'ADMIN' && (
                     <button type="button" className="btn btn-sm btn-secondary" disabled={deleteMutation.isPending}
                       onClick={() => void confirmDelete(u)}>삭제</button>

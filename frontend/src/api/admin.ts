@@ -39,5 +39,3 @@ export const resetPassword = (id: string, password: string) =>
   rpc<void>('admin_reset_password', { user_id: id, initial_password: password });
 
 export const deleteUser = (id: string) => rpc<void>('admin_delete_user', { user_id: id });
-
-export const logoutAll = (id: string) => rpc<void>('admin_logout_all', { user_id: id });
