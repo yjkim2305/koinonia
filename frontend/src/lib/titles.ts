@@ -1,5 +1,7 @@
 /** 직분. 임원 직분과 영혼관리 직분은 따로 하나씩 가질 수 있다. 목록은 DB(profiles)의 check 와 같다. */
 export const OFFICERS = ['회장', '부회장', '총무', '서기', '회계', '부서기', '부회계', '섬김부장', '전도부장'];
+/** 관리 메뉴를 쓸 수 있는 직분. 주고 빼는 것은 관리자 계정만 한다. */
+export const PRESIDENT = '회장';
 export const CARE_ROLES = ['부장', '차장'];
 export const CARE_DEPTS = ['1부', '2부', '3부'];
 

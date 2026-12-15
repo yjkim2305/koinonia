@@ -30,7 +30,7 @@ export const router = createBrowserRouter([
       { path: '/bible/highlights', element: <BibleHighlightsPage /> },
       { path: '/bible/:book/:chapter', element: <BiblePage /> },
       { path: '/account', element: <AccountPage /> },
-      { path: '/admin', element: <ProtectedRoute roles={['ADMIN']}><AdminPage /></ProtectedRoute> },
+      { path: '/admin', element: <ProtectedRoute admin><AdminPage /></ProtectedRoute> },
       { path: '*', element: <Navigate to="/notices" replace /> },
     ],
   },

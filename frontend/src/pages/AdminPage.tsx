@@ -7,7 +7,8 @@ import {
 import { PERMISSIONS, roleLabel, togglePermission, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
-import { CARE_DEPTS, CARE_ROLES, NO_TITLES, OFFICERS, parseTitles, titleLabels, type Titles } from '../lib/titles';
+import { CARE_DEPTS, CARE_ROLES, NO_TITLES, OFFICERS, PRESIDENT, parseTitles, titleLabels, type Titles } from '../lib/titles';
+import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
 
 /** "김철수 1234 총무, 1부 부장" 한 줄에 한 명. 이름, 초기 비밀번호(숫자 4개), 직분(생략 가능). */
@@ -93,7 +94,7 @@ function ResetForm({ user, onClose }: { user: AdminUser; onClose: () => void }) 
   );
 }
 
-function TitlesForm({ user, onClose }: { user: AdminUser; onClose: () => void }) {
+function TitlesForm({ user, isRoot, onClose }: { user: AdminUser; isRoot: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const [t, setT] = useState<Titles>(user.titles ?? NO_TITLES);
   const save = useMutation({
@@ -105,10 +106,11 @@ function TitlesForm({ user, onClose }: { user: AdminUser; onClose: () => void })
       {save.isError && <div className="alert alert-error" role="alert">{getErrorMessage(save.error)}</div>}
       <div className="form-group">
         <label htmlFor="officer">임원 직분</label>
-        <select id="officer" value={t.officer ?? ''} onChange={e => setT({ ...t, officer: e.target.value || null })}>
+        <select id="officer" value={t.officer ?? ''} disabled={!isRoot && user.titles?.officer === PRESIDENT} onChange={e => setT({ ...t, officer: e.target.value || null })}>
           <option value="">없음</option>
-          {OFFICERS.map(o => <option key={o} value={o}>{o}</option>)}
+          {OFFICERS.map(o => <option key={o} value={o} disabled={!isRoot && o === PRESIDENT}>{o}</option>)}
         </select>
+        <span className="form-hint muted">회장은 관리 메뉴를 쓸 수 있어요. 회장 직분은 관리자 계정만 바꿀 수 있어요.</span>
       </div>
       <div className="form-group">
         <label htmlFor="care-role">영혼관리 직분</label>
@@ -133,6 +135,10 @@ function TitlesForm({ user, onClose }: { user: AdminUser; onClose: () => void })
 }
 
 export default function AdminPage() {
+  const { user: me } = useAuth();
+  const isRoot = me?.role === 'ADMIN';
+  // 관리자·회장 계정의 초기화·삭제는 관리자 계정만(DB 도 막는다)
+  const canTouch = (u: AdminUser) => u.role !== 'ADMIN' && (isRoot || u.titles?.officer !== PRESIDENT);
   const qc = useQueryClient();
   const dialog = useDialog();
   const [resetting, setResetting] = useState<AdminUser | null>(null);
@@ -191,11 +197,11 @@ export default function AdminPage() {
                   )}
                 </div>
                 <div className="admin-actions">
-                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEditingTitles(u)}>직분·부</button>
-                  {u.role !== 'ADMIN' && (
+                  {(isRoot || u.role !== 'ADMIN') && <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEditingTitles(u)}>직분·부</button>}
+                  {canTouch(u) && (
                     <button type="button" className="btn btn-sm btn-secondary" onClick={() => setResetting(u)}>비밀번호 초기화</button>
                   )}
-                  {u.role !== 'ADMIN' && (
+                  {canTouch(u) && (
                     <button type="button" className="btn btn-sm btn-secondary" disabled={deleteMutation.isPending}
                       onClick={() => void confirmDelete(u)}>삭제</button>
                   )}
@@ -207,7 +213,7 @@ export default function AdminPage() {
       </section>
 
       <Modal open={!!editingTitles} title={`${editingTitles?.name ?? ''} 님 직분·부`} onClose={() => setEditingTitles(null)}>
-        {editingTitles && <TitlesForm user={editingTitles} onClose={() => setEditingTitles(null)} />}
+        {editingTitles && <TitlesForm user={editingTitles} isRoot={isRoot} onClose={() => setEditingTitles(null)} />}
       </Modal>
       <Modal open={!!resetting} title="비밀번호 초기화" onClose={() => setResetting(null)}>
         {resetting && <ResetForm user={resetting} onClose={() => setResetting(null)} />}

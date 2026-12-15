@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getReadingProgress } from '../api/bible';
 import { useAuth } from '../contexts/auth';
-import { canViewNotices } from '../api/auth';
+import { canAdmin, canViewNotices } from '../api/auth';
 import { positionLabels } from '../lib/titles';
 import { applyTheme, isDarkNow, loadTheme, saveTheme, type ThemeChoice } from '../utils/theme';
 import { loadSidebarCollapsed, saveSidebarCollapsed } from '../utils/sidebar';
@@ -36,7 +36,7 @@ export default function Layout() {
   const position = positionLabels(user?.titles).join(', ');
   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
   const [collapsed, setCollapsed] = useState<boolean>(loadSidebarCollapsed);
-  const items = [...baseItems.filter(i => i.id !== 'notices' || canViewNotices(user)), ...(user?.role === 'ADMIN' ? [adminItem] : [])];
+  const items = [...baseItems.filter(i => i.id !== 'notices' || canViewNotices(user)), ...(canAdmin(user) ? [adminItem] : [])];
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다
   const { data: progress } = useQuery({ queryKey: ['bible', 'reading'], queryFn: getReadingProgress, enabled: !!user });
   const percent = progress && progress.totalChapters > 0

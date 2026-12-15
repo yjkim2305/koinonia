@@ -1,7 +1,7 @@
 import { fromAuthError } from './client';
 import { supabase, nameToEmail, setRememberMe } from '../lib/supabase';
 import { getMe } from './user';
-import type { Titles } from '../lib/titles';
+import { PRESIDENT, type Titles } from '../lib/titles';
 
 export type Role = 'ADMIN' | 'MEMBER';
 
@@ -21,6 +21,9 @@ export type Permission = (typeof PERMISSIONS)[number]['key'];
 export function can(user: UserResponse | null, permission: Permission): boolean {
   return !!user && (user.role === 'ADMIN' || user.permissions.includes(permission));
 }
+
+/** 관리 메뉴: 관리자 계정과 회장. DB 의 private.is_admin() 과 같다. */
+export const canAdmin = (user: UserResponse | null) => user?.role === 'ADMIN' || user?.titles.officer === PRESIDENT;
 
 /** 쓰기 권한이 있으면 볼 수도 있다. */
 export const canViewNotices = (user: UserResponse | null) => can(user, 'NOTICE_VIEW') || can(user, 'NOTICE');
