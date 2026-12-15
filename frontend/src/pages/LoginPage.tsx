@@ -35,7 +35,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="로그인"
-      sub={<>코이노니아에 오신 걸 환영해요.<br />이름과 비밀번호를 입력하세요.</>}
+      sub="이름과 비밀번호를 입력하세요."
       footer={<>
         <div>처음이라면 비밀번호는 핸드폰 뒷자리 4개예요.</div>
         <div>로그인이 안 되면 관리자에게 문의하세요.</div>
