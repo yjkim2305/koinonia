@@ -43,7 +43,7 @@ export const supabase = createClient(url, anonKey, {
     storage,
     persistSession: true,
     autoRefreshToken: true,
-    // 이메일 링크 로그인을 쓰지 않는다 — 주소의 #(초대 코드)를 세션 토큰으로 오해하지 않게.
+    // 이메일 링크 로그인을 쓰지 않는다 — 주소의 # 을 세션 토큰으로 읽지 않게.
     detectSessionInUrl: false,
   },
 });

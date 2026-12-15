@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router';
 import { useAuth } from '../contexts/auth';
+import FirstPasswordPage from '../pages/FirstPasswordPage';
 import type { Role } from '../api/auth';
 
 interface Props {
@@ -21,6 +22,11 @@ export default function ProtectedRoute({ children, roles }: Props) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  // 첫 로그인: 어느 주소로 들어와도 비밀번호부터 바꾼다.
+  if (user?.mustChangePassword) {
+    return <FirstPasswordPage />;
   }
 
   // user 가 아직 없으면(로딩 직후 등) 판정을 보류하지 않고 막는다 — 잘못 열리는 쪽이 더 나쁘다.

@@ -3069,10 +3069,6 @@ a { color: inherit; text-decoration: none; }
 .account-info dt { color: var(--ink-500); font-weight: 600; }
 .account-info dd { margin: 0; color: var(--ink-900); font-weight: 600; }
 .admin-section { margin-bottom: 26px; }
-.admin-invite-form { align-items: flex-end; margin-bottom: 8px; }
-.admin-invite-form .admin-num { flex: 0 0 120px; }
-.admin-invite-form .admin-submit { flex: 0 0 auto; }
-.admin-issued .copy-value { font-size: 13px; word-break: break-all; }
 .admin-list {
   display: flex; flex-direction: column;
   background: var(--surface); border: 1px solid var(--border);
@@ -3093,7 +3089,6 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 720px) {
   .admin-row { grid-template-columns: 1fr; gap: 8px; }
   .admin-actions { justify-content: flex-start; }
-  .admin-invite-form .admin-num, .admin-invite-form .admin-submit { flex: 1 1 100%; }
 }
 
 /* ========================================================
@@ -3317,7 +3312,8 @@ a { color: inherit; text-decoration: none; }
 .notice-actions { display: flex; justify-content: flex-end; gap: 6px; padding: 0 18px 16px; }
 .notice-more { margin: 16px auto 0; display: flex; }
 
-/* ===== 회원 권한 ===== */
+/* ===== 회원 등록·권한 ===== */
+.member-input { resize: vertical; font-family: inherit; line-height: 1.7; }
 .perm-list { display: flex; flex-wrap: wrap; gap: 6px 12px; max-width: 320px; }
 .perm { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-900); cursor: pointer; }
 .perm-soon { color: var(--ink-300); cursor: default; }

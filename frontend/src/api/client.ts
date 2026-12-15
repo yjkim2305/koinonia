@@ -28,21 +28,17 @@ export class ApiError extends Error {
 
 /* ─────────────── Supabase 오류 → ApiError ───────────────
  * 화면은 전부 getErrorMessage(ApiError) 로 메시지를 보여준다 → 서버 시절과 같은 모양으로 바꿔 던진다.
- * DB 함수(RPC)는 message = 한국어, hint = 코드(INVITE_INVALID 등)로 예외를 낸다. */
+ * DB 함수(RPC)는 message = 한국어, hint = 코드(WEAK_PASSWORD 등)로 예외를 낸다. */
 
 interface PostgrestLikeError { message: string; code?: string; hint?: string | null; details?: string | null }
 interface AuthLikeError { message: string; status?: number; code?: string; name?: string }
 
 const AUTH_MESSAGES: Record<string, { code: string; message: string; status: number }> = {
   invalid_credentials: { code: 'INVALID_CREDENTIALS', message: '이름 또는 비밀번호가 올바르지 않습니다.', status: 401 },
-  user_already_exists: { code: 'DUPLICATE_NAME', message: '이미 가입된 이름이에요.', status: 409 },
-  email_exists: { code: 'DUPLICATE_NAME', message: '이미 가입된 이름이에요.', status: 409 },
   weak_password: { code: 'WEAK_PASSWORD', message: '비밀번호는 10자 이상이어야 해요.', status: 400 },
   over_request_rate_limit: { code: 'TOO_MANY_REQUESTS', message: '요청이 너무 많아요. 잠시 후 다시 시도해주세요.', status: 429 },
   over_email_send_rate_limit: { code: 'TOO_MANY_REQUESTS', message: '요청이 너무 많아요. 잠시 후 다시 시도해주세요.', status: 429 },
   user_banned: { code: 'ACCOUNT_LOCKED', message: '잠긴 계정이에요. 관리자에게 문의하세요.', status: 423 },
-  // 가입 트리거가 거절하면 Auth 는 사유를 숨기고 이렇게만 준다(대부분 초대 코드 문제).
-  unexpected_failure: { code: 'INVITE_INVALID', message: '가입하지 못했어요. 초대 링크가 아직 유효한지 확인해 주세요.', status: 400 },
 };
 
 /** supabase.rpc / from(...) 의 오류. */

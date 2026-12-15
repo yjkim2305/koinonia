@@ -8,6 +8,7 @@ interface ProfileRow {
   cohort: string | null;
   role: UserResponse['role'];
   permissions: UserResponse['permissions'];
+  must_change_password: boolean;
   created_at: string;
 }
 
@@ -16,18 +17,19 @@ export async function getMe(): Promise<UserResponse> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new ApiError(401, { code: 'UNAUTHORIZED', message: '로그인이 필요합니다.' });
   const { data, error } = await supabase.from('profiles')
-    .select('id,name,cohort,role,permissions,created_at')
+    .select('id,name,cohort,role,permissions,must_change_password,created_at')
     .eq('id', session.user.id)
     .single<ProfileRow>();
   if (error) throw fromPostgrestError(error);
   return {
     id: data.id, name: data.name, cohort: data.cohort,
-    role: data.role, permissions: data.permissions, createdDate: data.created_at,
+    role: data.role, permissions: data.permissions,
+    mustChangePassword: data.must_change_password, createdDate: data.created_at,
   };
 }
 
-/** 성공하면 이 기기만 로그인 유지, 다른 기기는 로그아웃된다(DB 함수가 다른 세션을 지운다). */
-export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+/** 첫 로그인(초기 비밀번호 상태)이면 currentPassword 는 null. 성공하면 이 기기만 로그인 유지, 다른 기기는 로그아웃된다(DB 함수가 다른 세션을 지운다). */
+export async function changePassword(currentPassword: string | null, newPassword: string): Promise<void> {
   const { error } = await supabase.rpc('change_password', {
     current_password: currentPassword, new_password: newPassword,
   });

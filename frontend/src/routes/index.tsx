@@ -2,8 +2,6 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import Layout from '../components/Layout';
 import ProtectedRoute from '../components/ProtectedRoute';
 import LoginPage from '../pages/LoginPage';
-import SignupPage from '../pages/SignupPage';
-import ResetPasswordPage from '../pages/ResetPasswordPage';
 import AccountPage from '../pages/AccountPage';
 import AdminPage from '../pages/AdminPage';
 import NoticesPage from '../pages/NoticesPage';
@@ -13,9 +11,6 @@ import BibleHighlightsPage from '../pages/BibleHighlightsPage';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
-  // 초대·재설정 링크. 코드는 URL 해시(#)로 온다.
-  { path: '/signup', element: <SignupPage /> },
-  { path: '/reset-password', element: <ResetPasswordPage /> },
   {
     element: (
       <ProtectedRoute>

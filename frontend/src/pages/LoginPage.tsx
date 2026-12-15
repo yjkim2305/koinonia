@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { login as loginApi } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { useAuth } from '../contexts/auth';
@@ -7,9 +7,7 @@ import AuthShell from '../components/AuthShell';
 
 /** 회원·관리자 공통 로그인. 등급은 계정이 정한다. */
 export default function LoginPage() {
-  const location = useLocation();
-  const notice = (location.state as { notice?: string; name?: string } | null) ?? {};
-  const [name, setName] = useState(notice.name ?? '');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
@@ -39,11 +37,10 @@ export default function LoginPage() {
       title="로그인"
       sub={<>코이노니아에 오신 걸 환영해요.<br />이름과 비밀번호를 입력하세요.</>}
       footer={<>
-        <div>계정이 없으신가요? 관리자에게 초대 링크를 받으세요.</div>
-        <div>비밀번호를 잊으셨나요? 관리자에게 재설정 링크를 요청하세요.</div>
+        <div>처음이라면 비밀번호는 핸드폰 뒷자리 4개예요.</div>
+        <div>로그인이 안 되면 관리자에게 문의하세요.</div>
       </>}
     >
-      {notice.notice && !error && <div className="alert alert-success">{notice.notice}</div>}
       {error && <div className="auth-error" role="alert">{error}</div>}
 
       <form onSubmit={handleSubmit} className="auth-form-stack">
