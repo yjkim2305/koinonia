@@ -9,7 +9,7 @@ export type Role = 'ADMIN' | 'MEMBER';
 export const PERMISSIONS = [
   { key: 'NOTICE_VIEW', label: '공지 보기', ready: true },
   { key: 'NOTICE', label: '공지 쓰기', ready: true }, // 일반·주간 공지 생성·수정·삭제, 명단 관리
-  { key: 'MEAL', label: '식조', ready: false },
+  { key: 'MEAL', label: '식조 관리', ready: true }, // 모든 조. 식조장은 이 권한 없이 자기 조를 관리한다
   { key: 'ACCOUNTING', label: '회계', ready: false },
   { key: 'LIVING_BOX', label: '리빙박스', ready: false },
   { key: 'MEMBER', label: '회원관리', ready: false },

@@ -177,7 +177,7 @@ export default function WeeklyNoticeForm({ notice, onClose }: { notice: Notice |
   // 날짜를 바꿔도 이미 적은 행사는 같은 요일로 옮겨 남긴다.
   const [draft, setDraft] = useState<EventLists | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
-  const roster = useQuery({ queryKey: ['roster'], queryFn: getRoster });
+  const roster = useQuery({ queryKey: ['roster'], queryFn: getRoster, gcTime: 0 }) // 식조장도 편성을 바꾸므로 열 때마다 새로 받는다;
   const previous = useQuery({ queryKey: ['previous-weekly', date], queryFn: () => getPreviousWeekly(date) });
   const failed = roster.error ?? previous.error;
 

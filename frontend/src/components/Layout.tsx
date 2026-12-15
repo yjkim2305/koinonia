@@ -12,6 +12,7 @@ import Icon, { type IconName } from './Icons';
 // 메뉴는 고정이다 — 서버에서 메뉴를 내려받지 않는다.
 const baseItems: { id: string; path: string; label: string; icon: IconName }[] = [
   { id: 'notices', path: '/notices', label: '공지', icon: 'megaphone' },
+  { id: 'meals', path: '/meals', label: '식조', icon: 'meal' },
   { id: 'bible', path: '/bible', label: '성경', icon: 'book' },
   { id: 'reading', path: '/bible/reading', label: '읽기표', icon: 'check' },
   { id: 'highlights', path: '/bible/highlights', label: '형광펜', icon: 'highlighter' },

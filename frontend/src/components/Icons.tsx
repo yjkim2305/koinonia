@@ -1,8 +1,9 @@
 /** 선 아이콘(stroke). 글자색(currentColor)을 따른다. 장식용이라 aria-hidden. */
-type Name = 'megaphone' | 'book' | 'check' | 'highlighter' | 'user' | 'sliders' | 'moon' | 'sun' | 'logout' | 'panel';
+type Name = 'megaphone' | 'meal' | 'book' | 'check' | 'highlighter' | 'user' | 'sliders' | 'moon' | 'sun' | 'logout' | 'panel';
 
 const PATHS: Record<Name, React.ReactNode> = {
   megaphone: <><path d="M3 10v4a1 1 0 0 0 1 1h3l9 5V4L7 9H4a1 1 0 0 0-1 1z" /><path d="M19.5 9a4 4 0 0 1 0 6" /><path d="M7 15v5h3v-3.3" /></>,
+  meal: <><path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11" /><path d="M17 21V3c-2 1.5-3 4-3 7v3h3" /></>,
   book: <><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" /><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" /></>,
   check: <><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>,
   highlighter: <><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></>,
