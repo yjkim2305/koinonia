@@ -3317,3 +3317,27 @@ a { color: inherit; text-decoration: none; }
 .perm-list { display: flex; flex-wrap: wrap; gap: 6px 12px; max-width: 320px; }
 .perm { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-900); cursor: pointer; }
 .perm-soon { color: var(--ink-300); cursor: default; }
+.office-badge { background: var(--brand-100); color: var(--brand-500); }
+
+/* ===== 주간 공지 ===== */
+.notices-buttons { display: flex; gap: 8px; }
+.notice-poster { margin: 0 12px 14px; border-radius: 12px; overflow: hidden; }
+.weekly-section { margin-bottom: 16px; }
+.weekly-date { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.weekly-hint { margin-bottom: 14px; }
+.weekly-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.weekly-grid .form-group > * { width: 100%; }
+.weekly-event { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "date title title del" "place place time time" "desc desc desc desc"; gap: 8px; align-items: center; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+.we-date { grid-area: date; } .we-title { grid-area: title; } .we-place { grid-area: place; }
+.we-time { grid-area: time; } .we-desc { grid-area: desc; } .we-del { grid-area: del; }
+.weekly-event input { min-width: 0; width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink-900); font-size: 14px; }
+.weekly-preview { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+.weekly-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.weekly-actions .auth-remember { margin-right: auto; }
+.poster-offscreen { position: fixed; left: -10000px; top: 0; }
+.poster-image { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+@media (max-width: 600px) {
+  .weekly-grid { grid-template-columns: minmax(0, 1fr); }
+  .weekly-event { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "date del" "title title" "place place" "time time" "desc desc"; }
+  .notice-poster { margin: 0 0 12px; border-radius: 0; }
+}

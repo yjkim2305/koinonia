@@ -2,7 +2,7 @@
 
 공동체 통합 앱. 서버 없이 GitHub Pages(정적 화면) + Supabase(DB·로그인)로 돈다.
 
-- 지금 되는 것: 공지, 성경(읽기·검색·읽기표·형광펜), 회원 등록·권한 관리
+- 지금 되는 것: 공지(일반·주간 포스터), 성경(읽기·검색·읽기표·형광펜), 회원 등록·권한 관리
 - 예정: 식조, 회계, 리빙박스 정리, 회원관리, 모임
 
 ```
@@ -17,7 +17,7 @@ supabase/migrations/   테이블·RLS·함수
 ## 처음 설정(한 번)
 
 1. supabase.com 에서 **새 프로젝트**를 만든다. 은혜성경 프로젝트와 같이 쓰지 않는다(테이블 이름이 겹친다).
-2. SQL Editor 에 `supabase/migrations/20261215000000_init.sql` 전체를 붙여 실행한다.
+2. SQL Editor 에 `supabase/migrations/` 의 파일을 이름 순서대로 하나씩 붙여 실행한다.
 3. Authentication → Sign In / Providers → **Allow new user signups 끄기**(권장. 켜져 있어도 DB 트리거가 막는다).
    Email 제공자는 켜 둔다.
 4. GitHub 저장소 → Settings → Secrets and variables → Actions → **Variables**:
@@ -37,9 +37,16 @@ supabase/migrations/   테이블·RLS·함수
   바꾸기 전에는 DB 가 모든 데이터를 막는다(`private.is_active()`). 비밀번호를 잊으면 관리자가 다시 초기화한다.
 - 뒷자리 4개는 아는 사람이 많다. 등록한 날 바로 로그인해 바꾸도록 안내한다.
 - 관리자는 모든 기능을 쓴다. 회원은 관리 화면에서 체크된 기능만 쓰고 고칠 수 있다.
+- 직분은 임원(`officer`)과 영혼관리(`care_role`, 소속 `care_dept`)를 따로 둔다. 표시용이고 권한과는 무관하다. 목록은 `lib/titles.ts` 와 DB check 를 같이 고친다.
 - 실제 차단은 DB 의 RLS 가 한다. 새 기능 테이블은 `private.can('기능')` 으로 쓰기 정책을 걸고,
   `PERMISSIONS` 에서 그 기능을 `ready: true` 로 바꾼다.
 - 저장소와 Pages 파일은 공개될 수 있다. 회원 명단·회계 자료는 저장소에 넣지 않고 DB 에만 둔다.
+
+## 주간 공지
+
+- 이미지를 올리지 않고 `notices.weekly`(JSON)를 저장해 앱이 포스터를 그린다(`WeeklyPoster.tsx`). "이미지로 저장"은 그 포스터를 PNG 로 바꾼다.
+- 식조·리빙박스·빵배부 순번은 날짜가 아니라 **지난 주간 공지의 다음 순서**다(`lib/weekly.ts`).
+- 식조 편성·순서·생일은 DB 의 `rosters` 에만 있다(화면의 "명단 관리"). 실제 명단을 저장소에 넣지 않는다.
 
 ## 개발
 

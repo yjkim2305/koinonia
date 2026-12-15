@@ -4,8 +4,11 @@ import { deleteNotice, getNotices, saveNotice, type Notice } from '../api/notice
 import { can } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
+import PosterImageDialog from '../components/PosterImageDialog';
+import WeeklyPoster from '../components/WeeklyPoster';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
+import WeeklyNoticeForm from './WeeklyNoticeForm';
 
 const PAGE = 10;
 
@@ -56,8 +59,9 @@ export default function NoticesPage() {
   const qc = useQueryClient();
   const dialog = useDialog();
   const [limit, setLimit] = useState(PAGE);
-  // null = 닫힘, 'new' = 새 글, Notice = 수정
-  const [editing, setEditing] = useState<Notice | 'new' | null>(null);
+  // null = 닫힘, 'new' = 새 글, 'new-weekly' = 새 주간 공지, Notice = 수정
+  const [editing, setEditing] = useState<Notice | 'new' | 'new-weekly' | null>(null);
+  const [imageOf, setImageOf] = useState<Notice | null>(null);
   const canWrite = can(user, 'NOTICE');
 
   const notices = useQuery({
@@ -79,11 +83,21 @@ export default function NoticesPage() {
 
   const items = notices.data?.items ?? [];
 
+  const editingNotice = typeof editing === 'string' ? null : editing;
+  if (editing === 'new-weekly' || editingNotice?.weekly) {
+    return <WeeklyNoticeForm notice={editingNotice} onClose={() => setEditing(null)} />;
+  }
+
   return (
     <div className="notices-page">
       <div className="page-hero notices-head">
         <h1>공지</h1>
-        {canWrite && <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>새 공지</button>}
+        {canWrite && (
+          <div className="notices-buttons">
+            <button type="button" className="btn btn-secondary" onClick={() => setEditing('new')}>새 공지</button>
+            <button type="button" className="btn btn-primary" onClick={() => setEditing('new-weekly')}>주간 공지</button>
+          </div>
+        )}
       </div>
 
       {notices.isError && <div className="alert alert-error" role="alert">{getErrorMessage(notices.error)}</div>}
@@ -102,11 +116,18 @@ export default function NoticesPage() {
                 {n.author_name} · {fmtDate(n.created_at)}{n.updated_at !== n.created_at && ' · 수정됨'}
               </div>
             </summary>
-            <div className="notice-body">{n.body}</div>
-            {canWrite && (
+            {n.weekly && n.week_date
+              ? <div className="notice-poster"><WeeklyPoster date={n.week_date} weekly={n.weekly} /></div>
+              : <div className="notice-body">{n.body}</div>}
+            {(canWrite || n.weekly) && (
               <div className="notice-actions">
-                <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEditing(n)}>수정</button>
-                <button type="button" className="btn btn-sm btn-secondary" disabled={remove.isPending} onClick={() => void confirmRemove(n)}>삭제</button>
+                {n.weekly && <button type="button" className="btn btn-sm btn-secondary" onClick={() => setImageOf(n)}>이미지로 저장</button>}
+                {canWrite && (
+                  <>
+                    <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEditing(n)}>수정</button>
+                    <button type="button" className="btn btn-sm btn-secondary" disabled={remove.isPending} onClick={() => void confirmRemove(n)}>삭제</button>
+                  </>
+                )}
               </div>
             )}
           </details>
@@ -119,7 +140,10 @@ export default function NoticesPage() {
       )}
 
       <Modal open={editing !== null} title={editing === 'new' ? '새 공지' : '공지 수정'} onClose={() => setEditing(null)}>
-        <NoticeForm notice={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />
+        <NoticeForm notice={editingNotice} onClose={() => setEditing(null)} />
+      </Modal>
+      <Modal open={!!imageOf} title="공지 이미지" onClose={() => setImageOf(null)}>
+        {imageOf?.weekly && imageOf.week_date && <PosterImageDialog date={imageOf.week_date} weekly={imageOf.weekly} />}
       </Modal>
     </div>
   );

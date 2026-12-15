@@ -1,5 +1,6 @@
 import { fromPostgrestError } from './client';
 import { supabase } from '../lib/supabase';
+import type { Titles } from '../lib/titles';
 import type { Permission, Role } from './auth';
 
 export interface AdminUser {
@@ -8,6 +9,7 @@ export interface AdminUser {
   cohort: string | null;
   role: Role;
   permissions: Permission[];
+  titles?: Titles;
   mustChangePassword: boolean;
   createdDate: string;
   locked: boolean;
@@ -25,10 +27,13 @@ export const getUsers = () => rpc<AdminUser[]>('admin_list_users');
 export const setPermissions = (id: string, permissions: Permission[]) =>
   rpc<void>('admin_set_permissions', { user_id: id, new_permissions: permissions });
 
-export interface NewMember { name: string; password: string }
+export interface NewMember { name: string; password: string; titles: Titles }
 
 /** 하나라도 잘못되면 아무도 등록되지 않는다. */
 export const createUsers = (users: NewMember[]) => rpc<number>('admin_create_users', { users });
+
+export const setTitles = (id: string, titles: Titles) =>
+  rpc<void>('admin_set_titles', { user_id: id, titles });
 
 export const resetPassword = (id: string, password: string) =>
   rpc<void>('admin_reset_password', { user_id: id, initial_password: password });

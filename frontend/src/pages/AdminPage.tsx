@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  createUsers, deleteUser, getUsers, logoutAll, resetPassword, setPermissions,
+  createUsers, deleteUser, getUsers, logoutAll, resetPassword, setPermissions, setTitles,
   type AdminUser, type NewMember,
 } from '../api/admin';
 import { PERMISSIONS, roleLabel, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
+import { CARE_ROLES, NO_TITLES, OFFICERS, parseTitles, titleLabels, type Titles } from '../lib/titles';
 import { useDialog } from '../contexts/dialog';
 
-/** "김철수 1234" 한 줄에 한 명. 맨 끝 숫자 4개가 초기 비밀번호, 그 앞이 이름. */
+/** "김철수 1234 총무, 1부 부장" 한 줄에 한 명. 이름, 초기 비밀번호(숫자 4개), 직분(생략 가능). */
 function parseMembers(text: string): { members: NewMember[]; badLine: string | null } {
   const members: NewMember[] = [];
   for (const line of text.split('\n').map(l => l.trim()).filter(Boolean)) {
-    const m = /^(.+?)[\s,]+(\d{4})$/.exec(line);
-    if (!m) return { members, badLine: line };
-    members.push({ name: m[1], password: m[2] });
+    const m = /^(.+?)[\s,]+(\d{4})(?:[\s,]+(.*))?$/.exec(line);
+    const titles = m && parseTitles(m[3] ?? '');
+    if (!m || !titles) return { members, badLine: line };
+    members.push({ name: m[1], password: m[2], titles });
   }
   return { members, badLine: null };
 }
@@ -38,7 +40,7 @@ function RegisterForm() {
     e.preventDefault();
     const { members, badLine } = parseMembers(text);
     if (badLine) {
-      setMessage({ ok: false, text: `"${badLine}" 줄을 확인해 주세요. "이름 숫자4개" 로 써야 해요.` });
+      setMessage({ ok: false, text: `"${badLine}" 줄을 확인해 주세요. "이름 숫자4개 직분" 순서로 쓰고, 직분 이름이 맞는지 봐 주세요.` });
       return;
     }
     if (members.length === 0) return;
@@ -52,10 +54,10 @@ function RegisterForm() {
       {message && <div className={`alert ${message.ok ? 'alert-success' : 'alert-error'}`} role="status">{message.text}</div>}
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label htmlFor="members">이름과 핸드폰 뒷자리 4개 (한 줄에 한 명, 여러 명 가능)</label>
+          <label htmlFor="members">이름, 핸드폰 뒷자리 4개, 직분 (한 줄에 한 명)</label>
           <textarea id="members" className="member-input" rows={4} value={text} onChange={e => setText(e.target.value)}
-            placeholder={'김철수 1234\n이영희 5678'} autoComplete="off" spellCheck={false} required />
-          <span className="form-hint muted">동명이인은 김철수B 처럼 구분해 주세요. 처음 로그인하면 비밀번호를 바꾸게 돼요.</span>
+            placeholder={'김철수 1234 총무, 1부 부장\n이영희 5678'} autoComplete="off" spellCheck={false} required />
+          <span className="form-hint muted">직분이 없으면 비워 두고, 임원과 영혼관리 직분이 둘 다 있으면 쉼표로 이어 쓰세요. 동명이인은 김철수B 처럼 구분해 주세요. 처음 로그인하면 비밀번호를 바꾸게 돼요.</span>
         </div>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={create.isPending || !text.trim()}>
@@ -91,10 +93,50 @@ function ResetForm({ user, onClose }: { user: AdminUser; onClose: () => void }) 
   );
 }
 
+function TitlesForm({ user, onClose }: { user: AdminUser; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [t, setT] = useState<Titles>(user.titles ?? NO_TITLES);
+  const save = useMutation({
+    mutationFn: () => setTitles(user.id, t.careRole ? t : { ...t, careDept: null }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin'] }); onClose(); },
+  });
+  return (
+    <form className="auth-form-stack" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
+      {save.isError && <div className="alert alert-error" role="alert">{getErrorMessage(save.error)}</div>}
+      <div className="form-group">
+        <label htmlFor="officer">임원 직분</label>
+        <select id="officer" value={t.officer ?? ''} onChange={e => setT({ ...t, officer: e.target.value || null })}>
+          <option value="">없음</option>
+          {OFFICERS.map(o => <option key={o} value={o}>{o}</option>)}
+        </select>
+      </div>
+      <div className="form-group">
+        <label htmlFor="care-role">영혼관리 직분</label>
+        <select id="care-role" value={t.careRole ?? ''} onChange={e => setT({ ...t, careRole: e.target.value || null })}>
+          <option value="">없음</option>
+          {CARE_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+        </select>
+      </div>
+      {t.careRole && (
+        <div className="form-group">
+          <label htmlFor="care-dept">영혼관리 소속 (선택)</label>
+          <input id="care-dept" type="text" value={t.careDept ?? ''} maxLength={10} placeholder="1부" autoComplete="off"
+            onChange={e => setT({ ...t, careDept: e.target.value || null })} />
+        </div>
+      )}
+      <div className="modal-actions">
+        <button type="button" className="btn btn-secondary" onClick={onClose}>취소</button>
+        <button type="submit" className="btn btn-primary" disabled={save.isPending}>저장</button>
+      </div>
+    </form>
+  );
+}
+
 export default function AdminPage() {
   const qc = useQueryClient();
   const dialog = useDialog();
   const [resetting, setResetting] = useState<AdminUser | null>(null);
+  const [editingTitles, setEditingTitles] = useState<AdminUser | null>(null);
 
   const users = useQuery({ queryKey: ['admin', 'users'], queryFn: getUsers });
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] });
@@ -143,6 +185,7 @@ export default function AdminPage() {
               <div key={u.id} className="admin-row">
                 <div className="admin-main">
                   <span className="admin-name">{u.name}</span>
+                  {titleLabels(u.titles).map(o => <span key={o} className="badge office-badge">{o}</span>)}
                   {u.mustChangePassword && <span className="badge admin-status">비밀번호 변경 전</span>}
                   {u.locked && <span className="badge admin-status admin-status-revoked">잠김</span>}
                 </div>
@@ -160,6 +203,7 @@ export default function AdminPage() {
                   )}
                 </div>
                 <div className="admin-actions">
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEditingTitles(u)}>직분</button>
                   {u.role !== 'ADMIN' && (
                     <button type="button" className="btn btn-sm btn-secondary" onClick={() => setResetting(u)}>비밀번호 초기화</button>
                   )}
@@ -175,6 +219,9 @@ export default function AdminPage() {
         )}
       </section>
 
+      <Modal open={!!editingTitles} title={`${editingTitles?.name ?? ''} 님 직분`} onClose={() => setEditingTitles(null)}>
+        {editingTitles && <TitlesForm user={editingTitles} onClose={() => setEditingTitles(null)} />}
+      </Modal>
       <Modal open={!!resetting} title="비밀번호 초기화" onClose={() => setResetting(null)}>
         {resetting && <ResetForm user={resetting} onClose={() => setResetting(null)} />}
       </Modal>

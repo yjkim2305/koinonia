@@ -50,7 +50,7 @@ export default defineConfig({
           },
           {
             // 글꼴은 주소가 바뀌면 내용도 바뀐다 → 캐시 우선. 한글 글꼴은 조각이 수백 개라 넉넉히 둔다.
-            urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com',
+            urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com' || url.origin === 'https://cdn.jsdelivr.net',
             handler: 'CacheFirst',
             options: {
               cacheName: 'koinonia-google-fonts',

@@ -3,11 +3,13 @@ import { changePassword } from '../api/user';
 import { getErrorMessage } from '../api/client';
 import { roleLabel } from '../api/auth';
 import { useAuth } from '../contexts/auth';
+import { titleLabels } from '../lib/titles';
 import PasswordFields from '../components/PasswordFields';
 
 /** 내 정보 + 비밀번호 변경. 바꾸면 이 기기만 로그인 유지, 다른 기기는 로그아웃된다. */
 export default function AccountPage() {
   const { user } = useAuth();
+  const titles = titleLabels(user?.titles);
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -42,6 +44,7 @@ export default function AccountPage() {
       <div className="form-card account-card">
         <dl className="account-info">
           <dt>이름</dt><dd>{user?.name}</dd>
+          {titles.length > 0 && <><dt>직분</dt><dd>{titles.join(', ')}</dd></>}
           <dt>등급</dt><dd>{roleLabel(user?.role)}</dd>
         </dl>
       </div>

@@ -1,6 +1,7 @@
 import { fromAuthError } from './client';
 import { supabase, nameToEmail, setRememberMe } from '../lib/supabase';
 import { getMe } from './user';
+import type { Titles } from '../lib/titles';
 
 export type Role = 'ADMIN' | 'MEMBER';
 
@@ -35,6 +36,7 @@ export interface UserResponse {
   cohort: string | null;
   role: Role;
   permissions: Permission[];
+  titles: Titles; // 직분(표시용)
   mustChangePassword: boolean; // 초기 비밀번호 상태 — 바꾸기 전에는 DB 가 모든 데이터를 막는다
   createdDate: string;
 }
