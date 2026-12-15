@@ -26,7 +26,7 @@ function useMealMutation<T>(fn: (v: T) => Promise<void>, onDone?: () => void) {
   });
 }
 
-/** 반찬 한 줄. 지금 이 조의 조원인 본인만 자기 줄을 고쳐 쓰고, 나머지는 읽기만. */
+/** 반찬 한 줄. 같은 조 조원이면 누구 줄이든 고쳐 쓴다. 조원이 아니면(관리자 등) 읽기만. */
 function DishRow({ meal, name, leader, mine, editable }: { meal: Meal; name: string; leader: boolean; mine: boolean; editable: boolean }) {
   const saved = meal.dishes[name] ?? '';
   const [text, setText] = useState(saved);
@@ -39,7 +39,7 @@ function DishRow({ meal, name, leader, mine, editable }: { meal: Meal; name: str
       {editable ? (
         <span className="dish-edit">
           <input type="text" value={text} maxLength={200} onChange={e => setText(e.target.value)} autoComplete="off"
-            aria-label={`${name} 반찬`} placeholder="가져올 반찬을 적어 주세요" />
+            aria-label={`${name} 반찬`} placeholder={mine ? '가져올 반찬을 적어 주세요' : '아직 안 적음'} />
           {changed && <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending}>저장</button>}
         </span>
       ) : <span className={saved ? 'dish-text' : 'dish-text muted'}>{saved || '아직 안 적음'}</span>}
@@ -66,7 +66,7 @@ function MealCard({ meal, board, open, onEdit, onDelete }: {
         {names.map(n => (
           // 저장된 값이 바뀌면 다시 마운트해 입력칸을 새 값으로 맞춘다
           <DishRow key={`${n}:${meal.dishes[n] ?? ''}`} meal={meal} name={n} leader={n === team?.leader} mine={n === board.me}
-            editable={n === board.me && members.includes(n)} />
+            editable={members.includes(board.me) && members.includes(n)} />
         ))}
       </div>
       {canManage(meal.role) && (
