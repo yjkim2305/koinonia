@@ -67,7 +67,7 @@ export default function Layout() {
     <div className={`layout ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <header className="mobile-header">
         <div className="mobile-brand">
-          코이노니아
+          52남전도회
         </div>
         <div className="mobile-header-actions">
           <button className="theme-btn" onClick={toggleTheme}
@@ -83,7 +83,7 @@ export default function Layout() {
         <div className="sidebar-brand">
           <div className="brand-icon"><Icon name="book" size={18} /></div>
           <div className="brand-names">
-            <div className="brand-text">코이노니아</div>
+            <div className="brand-text">52남전도회</div>
           </div>
           {/* 접기 — 접으면 아이콘만 남는 레일이 된다(메뉴는 그대로 눌린다) */}
           <button
