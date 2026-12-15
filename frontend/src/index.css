@@ -3117,7 +3117,6 @@ a { color: inherit; text-decoration: none; }
 }
 .auth2-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 40px 64px; }
 .auth2-brand { font-family: var(--font-serif); font-size: 22px; font-weight: 600; letter-spacing: -0.2px; }
-.auth2-tag { font-size: 13px; letter-spacing: 1px; color: #6F6A62; }
 .auth2-main { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 64px 24px 40px; }
 .auth2-card {
   width: 100%; max-width: 440px;

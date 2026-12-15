@@ -16,7 +16,6 @@ export default function AuthShell({ title, sub, children, footer }: {
       <div className="auth2-bg" aria-hidden="true" />
       <header className="auth2-header">
         <div className="auth2-brand">코이노니아</div>
-        <div className="auth2-tag">함께 먹고, 나누고, 섬기는 공동체</div>
       </header>
       <main className="auth2-main">
         <div className="auth2-card">
