@@ -4,14 +4,14 @@ import { changePassword, getMyInfo } from '../api/user';
 import { getErrorMessage } from '../api/client';
 import { roleLabel } from '../api/auth';
 import { useAuth } from '../contexts/auth';
-import { titleLabels } from '../lib/titles';
+import { positionLabels } from '../lib/titles';
 import PasswordFields from '../components/PasswordFields';
 
 /** 내 정보 + 비밀번호 변경. 바꾸면 이 기기만 로그인 유지, 다른 기기는 로그아웃된다. */
 export default function AccountPage() {
   const { user } = useAuth();
   const t = user?.titles;
-  const titles = titleLabels(t?.careRole ? t : t && { ...t, careDept: null });
+  const titles = positionLabels(t);
   const info = useQuery({ queryKey: ['my-info', user?.id], queryFn: getMyInfo });
   const show = (value: string | null | undefined) =>
     info.isPending ? '…' : info.isError ? '불러오지 못했어요' : value || '미등록';
@@ -51,7 +51,7 @@ export default function AccountPage() {
           <dt>이름</dt><dd>{user?.name}</dd>
           {titles.length > 0 && <><dt>직분</dt><dd>{titles.join(', ')}</dd></>}
           <dt>생일</dt><dd>{show(info.data?.birthday?.split('-').map(Number).join('월 ').concat('일'))}</dd>
-          <dt>식조</dt><dd>{show(info.data?.mealTeam)}</dd>
+          <dt>식조</dt><dd>{show(info.data?.mealTeam && info.data.mealTeam + (info.data.mealLeader ? ' 식조장' : ''))}</dd>
           <dt>영혼관리</dt><dd>{t?.careDept ?? '미등록'}</dd>
           <dt>등급</dt><dd>{roleLabel(user?.role)}</dd>
         </dl>

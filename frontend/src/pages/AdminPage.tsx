@@ -4,7 +4,7 @@ import {
   createUsers, deleteUser, getUsers, resetPassword, setPermissions, setTitles,
   type AdminUser, type NewMember,
 } from '../api/admin';
-import { PERMISSIONS, roleLabel, type Permission } from '../api/auth';
+import { PERMISSIONS, roleLabel, togglePermission, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
 import { CARE_DEPTS, CARE_ROLES, NO_TITLES, OFFICERS, parseTitles, titleLabels, type Titles } from '../lib/titles';
@@ -146,10 +146,6 @@ export default function AdminPage() {
     mutationFn: ({ id, permissions }: { id: string; permissions: Permission[] }) => setPermissions(id, permissions),
     onSuccess: refresh, onError,
   });
-  const togglePermission = (u: AdminUser, key: Permission) => permissionMutation.mutate({
-    id: u.id,
-    permissions: u.permissions.includes(key) ? u.permissions.filter(p => p !== key) : [...u.permissions, key],
-  });
   const deleteMutation = useMutation({ mutationFn: (u: AdminUser) => deleteUser(u.id), onSuccess: refresh, onError });
 
   const confirmDelete = async (u: AdminUser) => {
@@ -169,7 +165,7 @@ export default function AdminPage() {
 
       <section className="admin-section">
         <div className="section-title">회원 {users.data ? `(${users.data.length}명)` : ''}</div>
-        <p className="muted">체크한 기능은 그 회원이 글을 쓰고 고칠 수 있어요. 흐린 항목은 준비 중인 기능이에요.</p>
+        <p className="muted">공지 쓰기는 새 공지와 주간 공지를 만들고 고치고 지우는 권한이에요. 흐린 항목은 준비 중인 기능이에요.</p>
         {users.isError && <div className="alert alert-error" role="alert">{getErrorMessage(users.error)}</div>}
         {users.isPending ? <div className="muted">불러오는 중...</div> : (
           <div className="admin-list">
@@ -187,7 +183,7 @@ export default function AdminPage() {
                       {PERMISSIONS.map(p => (
                         <label key={p.key} className={`perm ${p.ready ? '' : 'perm-soon'}`} title={p.ready ? undefined : '준비 중인 기능'}>
                           <input type="checkbox" checked={u.permissions.includes(p.key)}
-                            disabled={!p.ready || permissionMutation.isPending} onChange={() => togglePermission(u, p.key)} />
+                            disabled={!p.ready || permissionMutation.isPending} onChange={() => permissionMutation.mutate({ id: u.id, permissions: togglePermission(u.permissions, p.key) })} />
                           {p.label}
                         </label>
                       ))}

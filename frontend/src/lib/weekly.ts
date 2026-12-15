@@ -18,8 +18,10 @@ export interface Weekly {
   birthdays: { this: Birthday[]; next: Birthday[] };
 }
 
+export interface MealTeam { team: string; members: string[]; leader?: string } // leader = 식조장 이름(members 중 한 명)
+
 export interface Roster {
-  mealTeams: { team: string; members: string[] }[];
+  mealTeams: MealTeam[];
   livingbox: string[];
   birthdays: Birthday[];
 }
@@ -71,6 +73,10 @@ export function birthdaysInWeek(all: Birthday[], sunday: string): Birthday[] {
     .flatMap(md => all.filter(b => b.date === md));
 }
 
+/** 화면에 보일 조원 이름. 식조장에는 "(식조장)"을 붙인다. */
+export const labeledMembers = (t: MealTeam | undefined): string[] =>
+  t?.members.map(m => m === t.leader ? `${m}(식조장)` : m) ?? [];
+
 /** 새 주간 공지의 초기값: 순번은 지난 공지 다음, 생일자는 명단에서. 행사는 비워 둔다. */
 export function buildWeekly(sunday: string, previous: Weekly | null, roster: Roster): Weekly {
   const team = nextIn(roster.mealTeams.map(t => t.team), previous?.meal.team);
@@ -79,7 +85,7 @@ export function buildWeekly(sunday: string, previous: Weekly | null, roster: Ros
   return {
     events: [],
     duty: [],
-    meal: { team, members: roster.mealTeams.find(t => t.team === team)?.members ?? [] },
+    meal: { team, members: labeledMembers(roster.mealTeams.find(t => t.team === team)) },
     dishes: team && `식조 ${team}`,
     livingbox: { now: box, next: nextIn(roster.livingbox, box, '') },
     bread: { now: bread, next: nextIn(BREAD_ORDER, bread) },
@@ -124,14 +130,19 @@ export function parseBirthdays(text: string): { items: Birthday[]; badLine: stri
 }
 export const formatBirthdays = (items: Birthday[]) => items.map(b => `${b.name} ${b.date.replace('-', '/')}`).join('\n');
 
-/** "1조: 김철수, 이영희" 한 줄에 한 조. */
+/** "1조: 김철수(식조장), 이영희" 한 줄에 한 조. 식조장은 조마다 한 명까지. */
+const LEADER_MARK = /\s*\(\s*(식조장|조장)\s*\)$/;
 export function parseTeams(text: string): { items: Roster['mealTeams']; badLine: string | null } {
   const items: Roster['mealTeams'] = [];
   for (const line of text.split('\n').map(l => l.trim()).filter(Boolean)) {
     const m = /^([^:]+):(.*)$/.exec(line);
     if (!m) return { items, badLine: line };
-    items.push({ team: m[1].trim(), members: splitNames(m[2]) });
+    const names = splitNames(m[2]);
+    const members = names.map(n => n.replace(LEADER_MARK, ''));
+    const leaders = members.filter((_, i) => LEADER_MARK.test(names[i]));
+    if (leaders.length > 1 || members.includes('')) return { items, badLine: line };
+    items.push({ team: m[1].trim(), members, ...(leaders.length && { leader: leaders[0] }) });
   }
   return { items, badLine: null };
 }
-export const formatTeams = (teams: Roster['mealTeams']) => teams.map(t => `${t.team}: ${t.members.join(', ')}`).join('\n');
+export const formatTeams = (teams: MealTeam[]) => teams.map(t => `${t.team}: ${labeledMembers(t).join(', ')}`).join('\n');

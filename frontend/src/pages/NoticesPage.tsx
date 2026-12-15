@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Navigate } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteNotice, getNotices, saveNotice, type Notice } from '../api/notices';
-import { can } from '../api/auth';
+import { can, canViewNotices } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
 import PosterImageDialog from '../components/PosterImageDialog';
@@ -53,7 +54,7 @@ function NoticeForm({ notice, onClose }: { notice: Notice | null; onClose: () =>
   );
 }
 
-/** 공지 목록. 읽기는 모든 회원, 쓰기 버튼은 공지 권한이 있는 회원에게만(DB 의 RLS 가 다시 막는다). */
+/** 공지 목록. 보기 권한이 없으면 성경으로 보낸다. 쓰기 버튼은 공지 쓰기 권한이 있는 회원에게만(DB 의 RLS 가 다시 막는다). */
 export default function NoticesPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -62,11 +63,13 @@ export default function NoticesPage() {
   // null = 닫힘, 'new' = 새 글, 'new-weekly' = 새 주간 공지, Notice = 수정
   const [editing, setEditing] = useState<Notice | 'new' | 'new-weekly' | null>(null);
   const [imageOf, setImageOf] = useState<Notice | null>(null);
+  const canView = canViewNotices(user);
   const canWrite = can(user, 'NOTICE');
 
   const notices = useQuery({
     queryKey: ['notices', limit],
     queryFn: () => getNotices(limit),
+    enabled: canView,
     placeholderData: keepPreviousData,
   });
   const remove = useMutation({
@@ -82,6 +85,8 @@ export default function NoticesPage() {
   };
 
   const items = notices.data?.items ?? [];
+
+  if (!canView) return <Navigate to="/bible" replace />;
 
   const editingNotice = typeof editing === 'string' ? null : editing;
   if (editing === 'new-weekly' || editingNotice?.weekly) {

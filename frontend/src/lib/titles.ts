@@ -16,6 +16,9 @@ export function titleLabels(t: Titles | undefined): string[] {
   return [t.officer, [t.careDept, t.careRole].filter(Boolean).join(' ')].filter((x): x is string => !!x);
 }
 
+/** 직분만. 직분 없이 부에만 속한 회원은 빈 목록. */
+export const positionLabels = (t: Titles | undefined) => titleLabels(t?.careRole ? t : t && { ...t, careDept: null });
+
 /**
  * "총무, 1부 부장" → 임원 총무 + 영혼관리 1부 부장. 쉼표 없이 "총무 1부 부장" 도, 부만 "2부" 도 된다.
  * '섬김부장'·'전도부장'은 임원이므로 '부장'보다 먼저 본다. 모르는 직분이거나 같은 종류가 두 번이면 null.

@@ -21,7 +21,7 @@ export default function RosterForm({ roster, onClose }: { roster: Roster; onClos
     e.preventDefault();
     const t = parseTeams(teams);
     const b = parseBirthdays(birthdays);
-    if (t.badLine) { setError(`식조 "${t.badLine}" 줄을 "1조: 이름, 이름" 처럼 써 주세요.`); return; }
+    if (t.badLine) { setError(`식조 "${t.badLine}" 줄을 "1조: 이름(식조장), 이름" 처럼 써 주세요. 식조장은 조마다 한 명이에요.`); return; }
     if (b.badLine) { setError(`생일 "${b.badLine}" 줄을 "이름 12/09" 처럼 써 주세요.`); return; }
     setError('');
     save.mutate({ mealTeams: t.items, livingbox: splitNames(box), birthdays: b.items });
@@ -32,8 +32,8 @@ export default function RosterForm({ roster, onClose }: { roster: Roster; onClos
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       <p className="muted">다음에 쓰는 주간 공지부터 반영돼요. 이미 올린 공지는 안 바뀌어요.</p>
       <div className="form-group">
-        <label htmlFor="r-teams">식조 (한 줄에 한 조, 위에서부터 순서대로)</label>
-        <textarea id="r-teams" className="member-input" rows={5} value={teams} onChange={e => setTeams(e.target.value)} placeholder={'1조: 김철수, 이영희\n2조: 박민수'} />
+        <label htmlFor="r-teams">식조 (한 줄에 한 조, 순서대로. 식조장은 이름 뒤에 (식조장))</label>
+        <textarea id="r-teams" className="member-input" rows={5} value={teams} onChange={e => setTeams(e.target.value)} placeholder={'1조: 김철수(식조장), 이영희\n2조: 박민수'} />
       </div>
       <div className="form-group">
         <label htmlFor="r-box">리빙박스 순서 (쉼표로 구분)</label>

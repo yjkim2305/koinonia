@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getReadingProgress } from '../api/bible';
 import { useAuth } from '../contexts/auth';
-import { roleLabel } from '../api/auth';
+import { canViewNotices } from '../api/auth';
+import { positionLabels } from '../lib/titles';
 import { applyTheme, isDarkNow, loadTheme, saveTheme, type ThemeChoice } from '../utils/theme';
 import { loadSidebarCollapsed, saveSidebarCollapsed } from '../utils/sidebar';
 import Icon, { type IconName } from './Icons';
@@ -31,9 +32,10 @@ export default function Layout() {
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const position = positionLabels(user?.titles).join(', ');
   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
   const [collapsed, setCollapsed] = useState<boolean>(loadSidebarCollapsed);
-  const items = user?.role === 'ADMIN' ? [...baseItems, adminItem] : baseItems;
+  const items = [...baseItems.filter(i => i.id !== 'notices' || canViewNotices(user)), ...(user?.role === 'ADMIN' ? [adminItem] : [])];
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다
   const { data: progress } = useQuery({ queryKey: ['bible', 'reading'], queryFn: getReadingProgress, enabled: !!user });
   const percent = progress && progress.totalChapters > 0
@@ -126,11 +128,11 @@ export default function Layout() {
         )}
 
         <div className="sidebar-footer">
-          <div className="user-badge" title={collapsed ? `${user?.name ?? ''} · ${roleLabel(user?.role)}` : undefined}>
+          <div className="user-badge" title={collapsed ? [user?.name, position].filter(Boolean).join(' · ') : undefined}>
             <div className="user-avatar">{user?.name?.charAt(0).toUpperCase()}</div>
             <div className="user-info">
               <span className="user-name">{user?.name}</span>
-              <span className="user-role">{roleLabel(user?.role)}</span>
+              {position && <span className="user-role">{position}</span>}
             </div>
           </div>
           {/* 데스크톱에는 모바일 헤더가 없다 → 여기에도 테마 전환을 둔다 */}

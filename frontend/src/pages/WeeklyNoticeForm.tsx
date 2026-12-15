@@ -7,7 +7,7 @@ import RosterForm from '../components/RosterForm';
 import WeeklyPoster from '../components/WeeklyPoster';
 import {
   BREAD_ORDER, buildWeekly, cleanEvents, daysBetween, formatBirthdays, nextIn, parseBirthdays, shiftEvents, splitNames,
-  sundayOf, upcomingSunday, weeklyTitle, type Roster, type Weekly, type WeeklyEvent,
+  sundayOf, upcomingSunday, weeklyTitle, type Roster, type Weekly, type WeeklyEvent, labeledMembers,
 } from '../lib/weekly';
 
 type EventLists = Pick<Weekly, 'events' | 'duty'>;
@@ -83,7 +83,7 @@ function Editor({ notice, date, initial, previous, roster, onDate, onClose }: {
   const setTeam = (team: string) => {
     setW({ ...w, meal: { ...w.meal, team }, dishes: team && `식조 ${team}` });
     const found = roster.mealTeams.find(t => t.team === team);
-    if (found || !team) setMembers(found?.members.join(', ') ?? '');
+    if (found || !team) setMembers(labeledMembers(found).join(', '));
   };
   const loadPrevious = () => {
     if (!previous) return;

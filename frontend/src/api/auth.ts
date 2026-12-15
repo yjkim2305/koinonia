@@ -7,7 +7,8 @@ export type Role = 'ADMIN' | 'MEMBER';
 
 /** 기능별 권한. DB profiles.permissions 의 목록과 같다. ready: false 는 아직 화면이 없는 기능. */
 export const PERMISSIONS = [
-  { key: 'NOTICE', label: '공지', ready: true },
+  { key: 'NOTICE_VIEW', label: '공지 보기', ready: true },
+  { key: 'NOTICE', label: '공지 쓰기', ready: true }, // 일반·주간 공지 생성·수정·삭제, 명단 관리
   { key: 'MEAL', label: '식조', ready: false },
   { key: 'ACCOUNTING', label: '회계', ready: false },
   { key: 'LIVING_BOX', label: '리빙박스', ready: false },
@@ -19,6 +20,15 @@ export type Permission = (typeof PERMISSIONS)[number]['key'];
 /** 버튼을 보일지 정할 때만 쓴다. 실제 차단은 DB 의 private.can() 이 한다. */
 export function can(user: UserResponse | null, permission: Permission): boolean {
   return !!user && (user.role === 'ADMIN' || user.permissions.includes(permission));
+}
+
+/** 쓰기 권한이 있으면 볼 수도 있다. */
+export const canViewNotices = (user: UserResponse | null) => can(user, 'NOTICE_VIEW') || can(user, 'NOTICE');
+
+/** 권한 하나를 켜고 끈다. 공지 쓰기를 켜면 보기도 켜지고, 보기를 끄면 쓰기도 꺼진다. */
+export function togglePermission(list: Permission[], key: Permission): Permission[] {
+  if (list.includes(key)) return list.filter(p => p !== key && !(key === 'NOTICE_VIEW' && p === 'NOTICE'));
+  return [...new Set<Permission>([...list, key, ...(key === 'NOTICE' ? ['NOTICE_VIEW' as const] : [])])];
 }
 
 // DB(private.check_password)와 같은 규칙.

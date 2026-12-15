@@ -35,6 +35,7 @@ export async function getMe(): Promise<UserResponse> {
 export interface MyInfo {
   birthday: string | null; // MM-DD
   mealTeam: string | null;
+  mealLeader?: boolean; // 식조장
 }
 
 /** 명단(rosters)에서 내 이름으로 찾은 생일·식조. */
