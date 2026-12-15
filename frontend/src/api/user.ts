@@ -32,6 +32,18 @@ export async function getMe(): Promise<UserResponse> {
   };
 }
 
+export interface MyInfo {
+  birthday: string | null; // MM-DD
+  mealTeam: string | null;
+}
+
+/** 명단(rosters)에서 내 이름으로 찾은 생일·식조. */
+export async function getMyInfo(): Promise<MyInfo> {
+  const { data, error } = await supabase.rpc('my_info');
+  if (error) throw fromPostgrestError(error);
+  return data as MyInfo;
+}
+
 /** 첫 로그인(초기 비밀번호 상태)이면 currentPassword 는 null. 성공하면 이 기기만 로그인 유지, 다른 기기는 로그아웃된다(DB 함수가 다른 세션을 지운다). */
 export async function changePassword(currentPassword: string | null, newPassword: string): Promise<void> {
   const { error } = await supabase.rpc('change_password', {

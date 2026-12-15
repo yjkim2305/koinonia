@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { changePassword } from '../api/user';
+import { useQuery } from '@tanstack/react-query';
+import { changePassword, getMyInfo } from '../api/user';
 import { getErrorMessage } from '../api/client';
 import { roleLabel } from '../api/auth';
 import { useAuth } from '../contexts/auth';
@@ -9,7 +10,11 @@ import PasswordFields from '../components/PasswordFields';
 /** 내 정보 + 비밀번호 변경. 바꾸면 이 기기만 로그인 유지, 다른 기기는 로그아웃된다. */
 export default function AccountPage() {
   const { user } = useAuth();
-  const titles = titleLabels(user?.titles);
+  const t = user?.titles;
+  const titles = titleLabels(t?.careRole ? t : t && { ...t, careDept: null });
+  const info = useQuery({ queryKey: ['my-info', user?.id], queryFn: getMyInfo });
+  const show = (value: string | null | undefined) =>
+    info.isPending ? '…' : info.isError ? '불러오지 못했어요' : value || '미등록';
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -45,8 +50,12 @@ export default function AccountPage() {
         <dl className="account-info">
           <dt>이름</dt><dd>{user?.name}</dd>
           {titles.length > 0 && <><dt>직분</dt><dd>{titles.join(', ')}</dd></>}
+          <dt>생일</dt><dd>{show(info.data?.birthday?.split('-').map(Number).join('월 ').concat('일'))}</dd>
+          <dt>식조</dt><dd>{show(info.data?.mealTeam)}</dd>
+          <dt>영혼관리</dt><dd>{t?.careDept ?? '미등록'}</dd>
           <dt>등급</dt><dd>{roleLabel(user?.role)}</dd>
         </dl>
+        <p className="form-hint muted">틀린 내용이 있으면 관리자에게 알려 주세요.</p>
       </div>
 
       <div className="form-card account-card">
