@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 12개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 13개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/12 living_box ─────
+-- ───── 1/13 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/12 living_box_no_qty ─────
+-- ───── 2/13 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/12 living_box_view ─────
+-- ───── 3/13 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/12 members ─────
+-- ───── 4/13 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/12 members_admin ─────
+-- ───── 5/13 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/12 members_prayer ─────
+-- ───── 6/13 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/12 member_birthdays ─────
+-- ───── 7/13 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/12 members_birthday_fill ─────
+-- ───── 8/13 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/12 members_permission ─────
+-- ───── 9/13 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/12 members_assign_dept ─────
+-- ───── 10/13 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,7 +350,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/12 prayers_permission ─────
+-- ───── 11/13 prayers_permission ─────
 do $step$ begin
 if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
@@ -416,7 +416,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 12/12 prayers_own ─────
+-- ───── 12/13 prayers_own ─────
 do $step$ begin
 if true then
 execute $body$
@@ -455,6 +455,124 @@ end $$;
 
 revoke execute on function private.can_edit_prayers(), public.prayer_list(), public.prayer_save(bigint, text) from public, anon, authenticated;
 grant execute on function public.prayer_list(), public.prayer_save(bigint, text) to authenticated;
+$body$;
+end if;
+end $step$;
+
+-- ───── 13/13 dues ─────
+do $step$ begin
+if to_regclass('public.dues_deposits') is null then
+execute $body$
+-- 회비(기관회비): 회원별 월 작정액, 입금 내역, 연합회 송금 내역, 입금 통장.
+-- 회원 모두가 dues_board() 로 본다. 쓰기는 관리자, 회장, 회계·부회계 직분, 회계(ACCOUNTING)를 체크한 회원만(RLS).
+-- 회기는 전해 12월 1일부터 그해 11월 30일까지다. 화면의 lib/dues.ts 와 같다.
+
+create function private.can_dues() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.is_admin() or private.can('ACCOUNTING')
+      or exists (select 1 from public.profiles
+                  where id = auth.uid() and not must_change_password and officer in ('회계', '부회계'))
+$$;
+
+create table public.dues_account (
+  id          boolean primary key default true check (id),
+  bank        text not null check (char_length(trim(bank)) between 1 and 20),
+  number      text not null check (number ~ '^[0-9-]{5,30}$'),
+  holder      text not null check (char_length(trim(holder)) between 1 and 20),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now()
+);
+
+create table public.dues_pledges (
+  term        int    not null check (term between 2020 and 2100),
+  member_id   bigint not null references public.members (id) on delete cascade,
+  monthly     int    not null check (monthly between 1 and 100000000),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now(),
+  primary key (term, member_id)
+);
+
+-- 회원을 지워도 돈 기록은 남아야 하므로 이름을 같이 적어 둔다(트리거가 채운다).
+create table public.dues_deposits (
+  id          bigint generated always as identity primary key,
+  member_id   bigint references public.members (id) on delete set null,
+  name        text not null,
+  date        date not null,
+  amount      int  not null check (amount between 1 and 100000000),
+  note        text not null default '' check (char_length(note) <= 100),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now()
+);
+create index dues_deposits_date on public.dues_deposits (date);
+create index dues_deposits_member on public.dues_deposits (member_id);
+
+create table public.dues_transfers (
+  id          bigint generated always as identity primary key,
+  date        date not null,
+  amount      int  not null check (amount between 1 and 100000000),
+  note        text not null default '' check (char_length(note) <= 100),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now()
+);
+
+create function private.before_dues_write() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name = 'dues_deposits' then
+    if new.member_id is not null then
+      new.name := (select m.name from public.members m where m.id = new.member_id);
+    end if;
+  end if;
+  new.updated_at := now();
+  new.updated_by := coalesce((select p.name from public.profiles p where p.id = auth.uid()), '관리자');
+  return new;
+end $$;
+create trigger before_dues_write before insert or update on public.dues_account for each row execute function private.before_dues_write();
+create trigger before_dues_write before insert or update on public.dues_pledges for each row execute function private.before_dues_write();
+create trigger before_dues_write before insert or update on public.dues_deposits for each row execute function private.before_dues_write();
+create trigger before_dues_write before insert or update on public.dues_transfers for each row execute function private.before_dues_write();
+
+alter table public.dues_account enable row level security;
+alter table public.dues_pledges enable row level security;
+alter table public.dues_deposits enable row level security;
+alter table public.dues_transfers enable row level security;
+create policy dues_account_all on public.dues_account for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+create policy dues_pledges_all on public.dues_pledges for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+create policy dues_deposits_all on public.dues_deposits for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+create policy dues_transfers_all on public.dues_transfers for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+
+revoke all on public.dues_account, public.dues_pledges, public.dues_deposits, public.dues_transfers from anon, authenticated;
+grant select, insert (id, bank, number, holder), update (id, bank, number, holder) on public.dues_account to authenticated;
+grant select, delete, insert (term, member_id, monthly), update (term, member_id, monthly) on public.dues_pledges to authenticated;
+grant select, delete, insert (member_id, date, amount, note), update (member_id, date, amount, note) on public.dues_deposits to authenticated;
+grant select, delete, insert (date, amount, note), update (date, amount, note) on public.dues_transfers to authenticated;
+
+-- 한 회기의 회비 화면 전체. 회원 이름·부·직분만 나가고 연락처는 안 나간다. carry 는 지난 회기까지의 통장 잔액.
+create function public.dues_board(p_term int) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  d0 date := make_date(p_term - 1, 12, 1);
+  d1 date := make_date(p_term, 12, 1);
+begin
+  if not private.is_active() then
+    raise exception '로그인이 필요합니다.' using hint = 'UNAUTHORIZED', errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'canEdit', private.can_dues(),
+    'account', (select jsonb_build_object('bank', a.bank, 'number', a.number, 'holder', a.holder) from public.dues_account a),
+    'carry', (select coalesce(sum(amount), 0) from public.dues_deposits where date < d0)
+           - (select coalesce(sum(amount), 0) from public.dues_transfers where date < d0),
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'dept', m.dept, 'position', m.position, 'monthly', p.monthly) order by m.name), '[]')
+                  from public.members m left join public.dues_pledges p on p.member_id = m.id and p.term = p_term),
+    'deposits', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'memberId', x.member_id, 'name', x.name, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
+                   from public.dues_deposits x where x.date >= d0 and x.date < d1),
+    'transfers', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
+                    from public.dues_transfers x where x.date >= d0 and x.date < d1));
+end $$;
+
+revoke execute on function private.before_dues_write(), public.dues_board(int) from public, anon, authenticated;
+revoke execute on function private.can_dues() from public, anon;
+grant execute on function private.can_dues(), public.dues_board(int) to authenticated;
 $body$;
 end if;
 end $step$;

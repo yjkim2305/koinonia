@@ -11,7 +11,7 @@ import { useCanMeals, useMyInfo } from '../hooks/useMyInfo';
 import { titleLabels } from '../lib/titles';
 import { mealLeaderOf, shortDate, todayIso, WEEKDAYS, weekday } from '../lib/weekly';
 
-const SOON_ICONS: Partial<Record<Permission, IconName>> = { ACCOUNTING: 'card', MEETING: 'chat' };
+const SOON_ICONS: Partial<Record<Permission, IconName>> = { MEETING: 'chat' };
 
 /** 홈: 내 요약, 업무 바로가기, 최근 공지, 이번 주 섬김. */
 export default function HomePage() {
@@ -40,6 +40,7 @@ export default function HomePage() {
     ...(can(user, 'LIVING_BOX') ? [{ path: '/livingbox', label: '리빙박스', icon: 'box' as const }] : []),
     ...(canMembers(user) ? [{ path: '/members', label: '회원관리', icon: 'people' as const }] : []),
     { path: '/prayers', label: '기도제목', icon: 'heart' as const },
+    { path: '/dues', label: '회비', icon: 'card' },
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];
