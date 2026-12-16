@@ -3526,6 +3526,11 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .dues-totals > * + * { border-left: 1px solid var(--line); }
 .dues-totals dt { font-size: 12px; color: var(--ink-500); }
 .dues-totals dd { margin: 4px 0 0; font-size: 15px; font-weight: 700; color: var(--ink-900); }
+.dues-kinds { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; font-size: 15px; }
+.dues-kinds > div { display: flex; justify-content: space-between; gap: 8px; }
+.dues-kinds dt { color: var(--ink-700); }
+.dues-kinds dd { margin: 0; font-weight: 700; color: var(--ink-900); }
+.dues-kinds dd > span { margin-right: 10px; color: var(--brand-700); }
 .dues-carry { margin: 0; padding: 10px 16px; font-size: 12px; color: var(--ink-500); }
 .dues-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; }
 .dues-account > div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-500); }
@@ -3540,30 +3545,50 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .dues-value { flex: none; font-size: 11px; line-height: 18px; white-space: nowrap; color: var(--ink-700); }
 .dues-month { font-size: 11px; white-space: nowrap; }
 .dues-col[aria-pressed="true"] .dues-month { font-weight: 700; color: var(--ink-900); }
-.dues-row { width: 100%; min-height: 48px; display: grid; grid-template-columns: 58px repeat(12, minmax(0, 1fr)) 42px; align-items: center; gap: 2px; padding: 6px 10px; border: 0; background: transparent; color: var(--ink-900); text-align: left; }
-.dues-row-head { min-height: 32px; background: var(--cream-50); font-size: 11px; color: var(--ink-500); white-space: nowrap; }
-.dues-row-head > :not(:first-child) { text-align: center; }
-.dues-row-head > :last-child { text-align: right; }
-.dues-row-head > .now { font-weight: 700; color: var(--ink-900); }
-.dues-name { min-width: 0; display: flex; flex-direction: column; font-size: 11px; color: var(--ink-500); }
-.dues-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--ink-900); }
-.dues-paid { font-size: 12px; font-weight: 700; text-align: right; white-space: nowrap; }
-.dues-cell { box-sizing: border-box; height: 24px; display: flex; align-items: flex-end; justify-content: center; border-radius: 3px; background: var(--brand-100); overflow: hidden; font-size: 11px; font-style: normal; line-height: 24px; }
-.dues-cell > span { width: 100%; background: var(--brand-400); }
-.dues-cell.full { background: var(--brand-400); color: var(--surface); }
-.dues-cell.late { border: 1.5px dashed var(--danger); background: transparent; }
-.dues-cell.none { height: 2px; }
-.dues-cell.now { outline: 1.5px solid var(--ink-700); }
-.dues-row .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dues-filter { width: 100%; min-height: 46px; margin-bottom: 12px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--ink-900); font-family: inherit; font-size: 16px; }
+.dues-person { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 0; background: transparent; color: var(--ink-900); text-align: left; }
+.dues-person-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dues-person-head > b { font-size: 16px; overflow-wrap: anywhere; }
+.dues-person-head > .dues-label { margin-left: auto; }
+.dues-badge { flex: none; padding: 0 8px; border-radius: 4px; background: var(--cream-200); color: var(--ink-700); font-size: 12px; font-weight: 700; line-height: 22px; }
+.dues-badge.ok { background: var(--brand-100); color: var(--brand-700); }
+.dues-badge.late { background: var(--dday-bg); color: var(--dday-fg); }
+.dues-behind { font-size: 14px; line-height: 1.5; color: var(--dday-fg); }
+.dues-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.dues-cell { box-sizing: border-box; height: 28px; display: flex; align-items: center; justify-content: center; border: 1.5px solid transparent; border-radius: 4px; background: var(--cream-200); color: var(--ink-500); font-size: 13px; font-style: normal; font-weight: 600; }
+:is(.dues-cell, .dues-tile).part { background: var(--brand-200); color: var(--ink-900); }
+:is(.dues-cell, .dues-tile).full { background: var(--brand-400); color: var(--surface); }
+:is(.dues-cell, .dues-tile).late { border: 1.5px dashed var(--danger); }
+:is(.dues-cell, .dues-tile).late:not(.part) { background: var(--dday-bg); color: var(--dday-fg); }
+:is(.dues-cell, .dues-tile).now { outline: 2px solid var(--ink-700); outline-offset: 1px; }
+.dues-detail { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }
+.dues-detail .dues-totals { padding: 10px 0; border-radius: 8px; background: var(--cream-50); }
+.dues-detail > .btn { min-height: 44px; }
+.dues-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dues-tile { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px; border: 1.5px solid transparent; border-radius: 8px; background: var(--cream-200); color: var(--ink-700); font-size: 12px; line-height: 1.4; white-space: nowrap; }
+.dues-tile b { font-size: 15px; }
+.dues-paylog { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.dues-paylog > div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .dues-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--ink-500); }
 .dues-legend > span { display: flex; align-items: center; gap: 5px; }
-.dues-legend .dues-cell { width: 16px; height: 16px; line-height: 16px; }
+.dues-legend .dues-cell { width: 16px; height: 16px; }
 .dues-entry { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 0; background: transparent; color: var(--ink-900); font-size: 15px; text-align: left; }
 .dues-entry b { flex: none; }
 .dues-date { flex: none; width: 44px; font-size: 13px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
 .dues-who { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .dues-more { width: 100%; min-height: 44px; border: 0; background: transparent; color: var(--brand-700); font-size: 14px; font-weight: 600; }
-.list-card > * + :is(.dues-row, .dues-entry, .dues-more) { border-top: 1px solid var(--line); }
+.list-card > * + :is(.dues-entry, .dues-more) { border-top: 1px solid var(--line); }
+.dues-offerings { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dues-offerings :is(th, td) { padding: 9px 16px; text-align: right; color: var(--ink-500); font-weight: 500; white-space: nowrap; }
+.dues-offerings th:first-child { text-align: left; white-space: normal; }
+.dues-offerings tbody th, .dues-offerings b { color: var(--ink-900); font-weight: 700; }
+.dues-offerings thead { background: var(--cream-50); font-size: 12px; }
+.dues-offerings tr + tr { border-top: 1px solid var(--line); }
+.dues-already { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--ink-700); }
+.dues-already li { display: flex; justify-content: space-between; }
+.dues-already b { color: var(--ink-500); font-weight: 500; }
+.dues-already b.done { color: var(--brand-700); font-weight: 700; }
+.dues-form .segment button { height: 44px; padding: 0 2px; font-size: 13px; white-space: nowrap; }
 .dues-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--cream-50); }
 .dues-form :is(input, select) { width: 100%; min-width: 0; min-height: 46px; font-size: 16px; } /* 16px: 아이폰 자동 확대 방지 */
 .dues-pledges { margin-bottom: 12px; }

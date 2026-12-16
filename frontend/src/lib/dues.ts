@@ -12,5 +12,25 @@ export const sum = (rows: { amount: number }[]) => rows.reduce((total, r) => tot
 export const monthlyTotals = (deposits: { date: string; amount: number }[]) =>
   TERM_MONTHS.map(m => sum(deposits.filter(d => Number(d.date.slice(5, 7)) === m)));
 
-/** 낸 금액이 몇 달 치인지. 12 에서 자르고, 덜 찬 달은 소수로 남긴다. */
-export const monthsCovered = (paid: number, monthly: number) => Math.min(12, paid / monthly);
+/** 한 사람의 한 달. deposited: 그 달에 입금한 금액, filled: 그 달 몫으로 채워진 금액, late: 다음 달 이후에 채움. */
+export interface MemberMonth { month: number; deposited: number; filled: number; late: boolean }
+
+/**
+ * 한 사람의 열두 달. 입금은 먼저 입금한 달 몫으로 치고, 남으면 앞에 빈 달을 오래된 순으로, 그래도 남으면 다음 달로 넘긴다.
+ * 그래서 1월을 건너뛰고 2월에 한 달 치만 내면 1월이 빈 달로 남는다.
+ */
+export function memberMonths(deposits: { date: string; amount: number }[], monthly: number): MemberMonth[] {
+  const months = monthlyTotals(deposits).map((deposited, i) => ({ month: TERM_MONTHS[i], deposited, filled: 0, late: false }));
+  let left = 0;
+  months.forEach((own, i) => {
+    left += own.deposited;
+    for (const m of [own, ...months.slice(0, i)]) {
+      const take = Math.min(left, monthly - m.filled);
+      if (take <= 0) continue;
+      m.filled += take;
+      left -= take;
+      if (m !== own) m.late = true;
+    }
+  });
+  return months;
+}

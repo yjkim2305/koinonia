@@ -5,7 +5,8 @@ export interface DuesAccount { bank: string; holder: string; masked: string } //
 export interface DuesAccountInput { bank: string; number: string; holder: string; password: string } // password: 본인 확인용
 export interface DuesMember { id: number; name: string; dept: string | null; position: string; monthly: number | null } // monthly: 월 작정액
 export interface DuesTransfer { id: number; date: string; amount: number; note: string }
-export interface DuesDeposit extends DuesTransfer { memberId: number | null; name: string } // 지운 회원이면 memberId 가 null
+export type DepositKind = 'DUES' | 'FIRST_HALF' | 'SECOND_HALF'; // 회비, 상반기·하반기 감사예물
+export interface DuesDeposit extends DuesTransfer { memberId: number | null; name: string; kind: DepositKind } // 지운 회원이면 memberId 가 null
 export interface DuesBoard {
   canEdit: boolean;
   account: DuesAccount | null;
@@ -15,7 +16,7 @@ export interface DuesBoard {
   transfers: DuesTransfer[];
 }
 export type EntryKind = 'deposits' | 'transfers';
-export interface EntryInput { date: string; amount: number; note: string; memberId?: number } // memberId 는 입금만
+export interface EntryInput { date: string; amount: number; note: string; memberId?: number; kind?: DepositKind } // memberId, kind 는 입금만
 
 /** RLS 에 막히거나 이미 지워졌으면 오류 없이 0행이 바뀐다 → 실패로 알린다. */
 function requireRow({ data, error }: { data: unknown[] | null; error: { message: string; code?: string } | null }): void {
@@ -27,7 +28,9 @@ function requireRow({ data, error }: { data: unknown[] | null; error: { message:
 export async function getDuesBoard(term: number): Promise<DuesBoard> {
   const { data, error } = await supabase.rpc('dues_board', { p_term: term });
   if (error) throw fromPostgrestError(error);
-  return data as DuesBoard;
+  const board = data as DuesBoard;
+  // 감사예물 SQL 을 아직 실행하지 않은 DB 는 kind 를 안 준다 → 모두 회비
+  return { ...board, deposits: board.deposits.map(d => ({ ...d, kind: d.kind ?? 'DUES' })) };
 }
 
 /** 전체 계좌번호. 부를 때마다 DB 에 누가 봤는지 남는다. 캐시에 두지 않는다. */
@@ -62,7 +65,7 @@ export async function savePledges({ term, rows }: { term: number; rows: { member
 }
 
 export async function saveEntry({ kind, id, input }: { kind: EntryKind; id: number | null; input: EntryInput }): Promise<void> {
-  const row = { date: input.date, amount: input.amount, note: input.note.trim(), ...(input.memberId && { member_id: input.memberId }) };
+  const row = { date: input.date, amount: input.amount, note: input.note.trim(), ...(input.memberId && { member_id: input.memberId }), ...(input.kind && { kind: input.kind }) };
   const table = supabase.from(`dues_${kind}`);
   requireRow(await (id === null ? table.insert(row) : table.update(row).eq('id', id)).select('id'));
 }
