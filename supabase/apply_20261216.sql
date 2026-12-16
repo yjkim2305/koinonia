@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 16개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 17개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/16 living_box ─────
+-- ───── 1/17 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/16 living_box_no_qty ─────
+-- ───── 2/17 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/16 living_box_view ─────
+-- ───── 3/17 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/16 members ─────
+-- ───── 4/17 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/16 members_admin ─────
+-- ───── 5/17 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/16 members_prayer ─────
+-- ───── 6/17 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/16 member_birthdays ─────
+-- ───── 7/17 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/16 members_birthday_fill ─────
+-- ───── 8/17 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/16 members_permission ─────
+-- ───── 9/17 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/16 members_assign_dept ─────
+-- ───── 10/17 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,7 +350,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/16 prayers_permission ─────
+-- ───── 11/17 prayers_permission ─────
 do $step$ begin
 if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
@@ -416,7 +416,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 12/16 prayers_own ─────
+-- ───── 12/17 prayers_own ─────
 do $step$ begin
 if true then
 execute $body$
@@ -459,7 +459,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 13/16 dues ─────
+-- ───── 13/17 dues ─────
 do $step$ begin
 if to_regclass('public.dues_deposits') is null then
 execute $body$
@@ -577,7 +577,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 14/16 dues_account_guard ─────
+-- ───── 14/17 dues_account_guard ─────
 do $step$ begin
 if to_regprocedure('public.dues_account_number()') is null then
 execute $body$
@@ -688,7 +688,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 15/16 dues_thanks_offering ─────
+-- ───── 15/17 dues_thanks_offering ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'dues_deposits' and column_name = 'kind') then
@@ -700,7 +700,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 16/16 dues_board_private ─────
+-- ───── 16/17 dues_board_private ─────
 do $step$ begin
 if true then
 execute $body$
@@ -731,6 +731,67 @@ begin
     'transfers', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
                     from public.dues_transfers x where x.date >= d0 and x.date < d1 and every));
 end $$;
+$body$;
+end if;
+end $step$;
+
+-- ───── 17/17 dues_ledger ─────
+do $step$ begin
+if to_regclass('public.dues_ledger') is null then
+execute $body$
+-- 회계 장부: 달마다 수입·지출. 보기와 쓰기 모두 private.can_dues() 만(RLS). 입금(dues_deposits)과 이어지지 않는다.
+create table public.dues_ledger (
+  id          bigint generated always as identity primary key,
+  date        date not null,
+  content     text not null check (char_length(trim(content)) between 1 and 60),
+  flow        text not null check (flow in ('income', 'expense')),
+  amount      int  not null check (amount between 1 and 999999999),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now()
+);
+create index dues_ledger_date on public.dues_ledger (date, id);
+
+-- 직접 적은 전년이월. 없는 회기는 지난 회기에서 이어 온다.
+create table public.dues_ledger_openings (
+  term        int not null primary key check (term between 2020 and 2100),
+  amount      int not null check (amount between 0 and 999999999),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now()
+);
+
+create trigger before_dues_write before insert or update on public.dues_ledger for each row execute function private.before_dues_write();
+create trigger before_dues_write before insert or update on public.dues_ledger_openings for each row execute function private.before_dues_write();
+
+alter table public.dues_ledger enable row level security;
+alter table public.dues_ledger_openings enable row level security;
+create policy dues_ledger_all on public.dues_ledger for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+create policy dues_ledger_openings_all on public.dues_ledger_openings for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+revoke all on public.dues_ledger, public.dues_ledger_openings from anon, authenticated;
+grant select, delete, insert (date, content, flow, amount), update (date, content, flow, amount) on public.dues_ledger to authenticated;
+grant select, delete, insert (term, amount), update (term, amount) on public.dues_ledger_openings to authenticated;
+
+-- 한 회기의 장부. opening 은 그 회기(없으면 가장 가까운 지난 회기)에 적은 이월금에 그 뒤 12월 1일 전까지의 수입·지출을 더한 금액.
+create function public.dues_ledger_board(p_term int) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  d0     date := make_date(p_term - 1, 12, 1);
+  d1     date := make_date(p_term, 12, 1);
+  base   public.dues_ledger_openings;
+begin
+  if not private.can_dues() then
+    raise exception '권한이 없어요.' using hint = 'FORBIDDEN', errcode = '42501';
+  end if;
+  select * into base from public.dues_ledger_openings where term <= p_term order by term desc limit 1;
+  return jsonb_build_object(
+    'openingFixed', coalesce(base.term = p_term, false),
+    'opening', coalesce(base.amount, 0)
+             + (select coalesce(sum(case flow when 'income' then amount else -amount end), 0) from public.dues_ledger
+                 where date < d0 and (base.term is null or date >= make_date(base.term - 1, 12, 1))),
+    'entries', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'date', date, 'content', content, 'flow', flow, 'amount', amount) order by date, id), '[]')
+                  from public.dues_ledger where date >= d0 and date < d1));
+end $$;
+revoke execute on function public.dues_ledger_board(int) from public, anon, authenticated;
+grant execute on function public.dues_ledger_board(int) to authenticated;
 $body$;
 end if;
 end $step$;

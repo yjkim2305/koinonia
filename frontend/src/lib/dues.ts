@@ -9,7 +9,7 @@ export const termRange = (term: number) => ({ from: `${term - 1}-12-01`, to: `${
 export const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 /** 그래프 위 짧은 표시: 160000 → 16만, 125000 → 12.5만 */
 export const shortWon = (n: number) => (n < 10000 ? n.toLocaleString('ko-KR') : `${Number((n / 10000).toFixed(1)).toLocaleString('ko-KR')}만`);
-export const sum = (rows: { amount: number }[]) => rows.reduce((total, r) => total + r.amount, 0);
+export const sum = (rows: readonly { amount: number }[]) => rows.reduce((total, r) => total + r.amount, 0);
 
 /** 회기의 열두 달에 걷은 금액. TERM_MONTHS 순서. */
 export const monthlyTotals = (deposits: { date: string; amount: number }[]) =>

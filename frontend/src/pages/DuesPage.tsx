@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, Navigate } from 'react-router';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { canDues } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import {
   deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledge, savePledges,
   type DuesAccount, type DuesAccountInput, type DuesBoard, type DepositKind, type DuesDeposit, type DuesMember, type DuesTransfer,
 } from '../api/dues';
+import { FormActions, MoneyInput, TermNav } from '../components/DuesForm';
+import Icon from '../components/Icons';
 import MemberCard from '../components/MemberDues';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
+import { useDuesMutation } from '../hooks/useDuesMutation';
 import {
   KINDS, kindLabel, memberDues, monthlyTotals, OFFERINGS, ofKind, shortWon, sum, TERM_MONTHS, termOf, termProgress, termRange, won,
 } from '../lib/dues';
@@ -18,35 +21,6 @@ import { copyText } from '../utils/share';
 
 const RECENT = 10; // 내역은 처음에 이만큼만 보인다
 const REVEAL_MS = 30_000; // 전체 계좌번호를 띄워 두는 시간
-
-function useDuesMutation<T>(fn: (v: T) => Promise<void>) {
-  const qc = useQueryClient();
-  // 실패해도 새로 받는다 — 다른 사람이 먼저 바꿨을 수 있다
-  return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: ['dues'] }) });
-}
-
-/** 금액 칸. 숫자만 받아 쉼표를 찍어 보여준다. 0 은 빈칸. */
-function MoneyInput({ id, value, onChange, autoFocus, placeholder = '20,000' }: { id: string; value: number; onChange: (n: number) => void; autoFocus?: boolean; placeholder?: string }) {
-  return (
-    <input id={id} type="text" inputMode="numeric" autoComplete="off" autoFocus={autoFocus} placeholder={placeholder}
-      value={value ? value.toLocaleString('ko-KR') : ''} onChange={e => onChange(Number(e.target.value.replace(/\D/g, '').slice(0, 9)))} />
-  );
-}
-
-function FormActions({ pending, disabled, error, onCancel, onDelete }: {
-  pending: boolean; disabled?: boolean; error: unknown; onCancel: () => void; onDelete?: () => void;
-}) {
-  return (
-    <>
-      {!!error && <div className="field-error" role="alert">{getErrorMessage(error)}</div>}
-      <div className="prayer-editor-actions">
-        {onDelete && <button type="button" className="prayer-delete" disabled={pending} onClick={onDelete}>삭제</button>}
-        <button type="button" className="btn btn-secondary" disabled={pending} onClick={onCancel}>닫기</button>
-        <button type="submit" className="btn btn-primary" disabled={pending || disabled}>{pending ? '저장 중...' : '저장'}</button>
-      </div>
-    </>
-  );
-}
 
 function AccountForm({ account, onClose }: { account: DuesAccount | null; onClose: () => void }) {
   const [v, setV] = useState<DuesAccountInput>({ bank: account?.bank ?? '', number: '', holder: account?.holder ?? '', password: '' });
@@ -419,11 +393,8 @@ export default function DuesPage() {
   return (
     <div className="dues-page">
       <div className="page-hero"><h1>기관회비</h1></div>
-      <div className="dues-term">
-        <button type="button" aria-label="지난 회기" onClick={() => setTerm(term - 1)}>‹</button>
-        <span><b>{term}년 회기</b>{term - 1}.12 ~ {term}.11</span>
-        <button type="button" aria-label="다음 회기" disabled={term > current} onClick={() => setTerm(term + 1)}>›</button>
-      </div>
+      <TermNav term={term} onChange={setTerm} />
+      <Link to="/dues/ledger" className="list-card dues-ledger-link"><Icon name="book" size={20} /><b>회계 장부</b><span className="dues-label">달마다 수입·지출</span><Icon name="chevron" size={16} /></Link>
 
       {board.isError && <div className="alert alert-error" role="alert">{getErrorMessage(board.error)}</div>}
       {board.isPending && <div className="muted">불러오는 중...</div>}

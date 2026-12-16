@@ -5,15 +5,14 @@ import { PRESIDENT, type Titles } from '../lib/titles';
 
 export type Role = 'ADMIN' | 'MEMBER';
 
-/** 기능별 권한. DB profiles.permissions 의 목록과 같다. ready: false 는 아직 화면이 없는 기능. */
+/** 기능별 권한. DB profiles.permissions 의 목록과 같다. */
 export const PERMISSIONS = [
-  { key: 'NOTICE_VIEW', label: '공지 보기', ready: true },
-  { key: 'NOTICE', label: '공지 쓰기', ready: true }, // 일반·주간 공지 생성·수정·삭제, 명단 관리
-  { key: 'MEAL', label: '식조 관리', ready: true }, // 모든 조. 식조장은 이 권한 없이 자기 조를 관리한다
-  { key: 'ACCOUNTING', label: '회계', ready: true }, // 기관회비 보기·쓰기. 회계·부회계 직분은 체크 없이도 쓴다(canDues)
-  { key: 'LIVING_BOX', label: '리빙박스 관리', ready: true }, // 물품 보기·등록·살 것. 없으면 메뉴도 안 보인다
-  { key: 'MEMBER', label: '회원관리', ready: true }, // 회장과 부장은 체크 없이도 쓴다(canMembers)
-  { key: 'MEETING', label: '모임', ready: false },
+  { key: 'NOTICE_VIEW', label: '공지 보기' },
+  { key: 'NOTICE', label: '공지 쓰기' }, // 일반·주간 공지 생성·수정·삭제, 명단 관리
+  { key: 'MEAL', label: '식조 관리' }, // 모든 조. 식조장은 이 권한 없이 자기 조를 관리한다
+  { key: 'ACCOUNTING', label: '회계' }, // 기관회비 보기·쓰기. 회계·부회계 직분은 체크 없이도 쓴다(canDues)
+  { key: 'LIVING_BOX', label: '리빙박스 관리' }, // 물품 보기·등록·살 것. 없으면 메뉴도 안 보인다
+  { key: 'MEMBER', label: '회원관리' }, // 회장과 부장은 체크 없이도 쓴다(canMembers)
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number]['key'];
 

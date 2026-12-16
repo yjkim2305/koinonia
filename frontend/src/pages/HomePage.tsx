@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { can, canDues, canMembers, canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
+import { can, canDues, canMembers, canViewNotices, roleLabel } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { getDuesBoard } from '../api/dues';
 import { getMealBoard } from '../api/meals';
@@ -13,8 +13,6 @@ import { useCanMeals, useMyInfo } from '../hooks/useMyInfo';
 import { memberDues, OFFERINGS, ofKind, sum, termOf, termProgress, won } from '../lib/dues';
 import { titleLabels } from '../lib/titles';
 import { mealLeaderOf, shortDate, todayIso, WEEKDAYS, weekday } from '../lib/weekly';
-
-const SOON_ICONS: Partial<Record<Permission, IconName>> = { MEETING: 'chat' };
 
 /** 내 기관회비. 이번 회기에 작정한 사람에게만 보인다. 계정과 회원 명단은 이름이 같다(DB 가 맞춘다). */
 function MyDues({ name }: { name: string }) {
@@ -96,12 +94,6 @@ export default function HomePage() {
             <Link key={s.path} to={s.path} className="shortcut">
               <span className="shortcut-tile"><Icon name={s.icon} size={24} /></span>{s.label}
             </Link>
-          ))}
-          {PERMISSIONS.filter(p => !p.ready).map(p => (
-            <div key={p.key} className="shortcut soon">
-              <span className="shortcut-tile"><Icon name={SOON_ICONS[p.key] ?? 'box'} size={24} /></span>{p.label}
-              <span className="soon-badge">준비중</span>
-            </div>
           ))}
         </div>
       </section>

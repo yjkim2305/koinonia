@@ -19,7 +19,7 @@ export type EntryKind = 'deposits' | 'transfers';
 export interface EntryInput { date: string; amount: number; note: string; memberId?: number; kind?: DepositKind } // memberId, kind 는 입금만
 
 /** RLS 에 막히거나 이미 지워졌으면 오류 없이 0행이 바뀐다 → 실패로 알린다. */
-function requireRow({ data, error }: { data: unknown[] | null; error: { message: string; code?: string } | null }): void {
+export function requireRow({ data, error }: { data: unknown[] | null; error: { message: string; code?: string } | null }): void {
   if (error?.code === '23514') throw new ApiError(400, { code: 'INVALID_INPUT', message: '금액을 다시 확인해 주세요.' });
   if (error) throw fromPostgrestError(error);
   if (!data?.length) throw new ApiError(404, { code: 'DUES_NOT_FOUND', message: '바꾸지 못했어요. 이미 지워졌거나 권한이 없어요.' });

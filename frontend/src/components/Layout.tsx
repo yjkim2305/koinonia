@@ -16,7 +16,7 @@ interface MenuItem {
   label: string;
   title?: string; // 상단 바에 보일 이름. 없으면 label
   icon: IconName;
-  unlisted?: boolean; // 메뉴에는 없고 성경 화면에서만 들어가는 화면. 상단 바 이름용
+  unlisted?: boolean; // 메뉴에는 없고 성경·기관회비 화면에서만 들어가는 화면. 상단 바 이름용
 }
 
 // 메뉴는 고정이다 — 서버에서 메뉴를 내려받지 않는다.
@@ -28,6 +28,7 @@ const baseItems: MenuItem[] = [
   { id: 'members', path: '/members', label: '회원관리', icon: 'people' },
   { id: 'prayers', path: '/prayers', label: '기도제목', icon: 'heart' },
   { id: 'dues', path: '/dues', label: '기관회비', icon: 'card' },
+  { id: 'ledger', path: '/dues/ledger', label: '회계 장부', icon: 'card', unlisted: true },
   { id: 'bible', path: '/bible', label: '성경', icon: 'book' },
   { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check' },
   { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter', unlisted: true },
@@ -37,6 +38,7 @@ const adminItem: MenuItem = { id: 'admin', path: '/admin', label: '관리', icon
 
 /** '성경'은 /bible/창/1 같은 본문 경로에서도 켜져야 하지만 따로 메뉴가 있는 읽기표에서는 꺼져야 한다. */
 function isItemActive(path: string, pathname: string): boolean {
+  if (path === '/dues') return pathname.startsWith('/dues');
   if (path !== '/bible') return pathname === path;
   return pathname.startsWith('/bible') && !baseItems.some(i => i.path !== '/bible' && !i.unlisted && i.path === pathname);
 }

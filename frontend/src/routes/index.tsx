@@ -11,6 +11,7 @@ import MealsPage from '../pages/MealsPage';
 import MembersPage from '../pages/MembersPage';
 import PrayersPage from '../pages/PrayersPage';
 import DuesPage from '../pages/DuesPage';
+import LedgerPage from '../pages/LedgerPage';
 import BiblePage from '../pages/BiblePage';
 import BibleReadingChartPage from '../pages/BibleReadingChartPage';
 import BibleHighlightsPage from '../pages/BibleHighlightsPage';
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: '/members', element: <MembersPage /> },
       { path: '/prayers', element: <PrayersPage /> },
       { path: '/dues', element: <DuesPage /> },
+      { path: '/dues/ledger', element: <LedgerPage /> },
       // 성경 읽기 — 권/장은 URL 에 두어 공유·새로고침에도 같은 곳이 열린다.
       // 검색은 ?q= 로 붙는다(/bible?q=사랑).
       { path: '/bible', element: <BiblePage /> },

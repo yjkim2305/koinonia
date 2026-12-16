@@ -3346,9 +3346,6 @@ details[open] > summary .row-arrow { transform: rotate(90deg); }
 .shortcut-grid > * + * { border-top: 0; }
 .shortcut { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; font-weight: 500; color: var(--ink-900); }
 .shortcut-tile { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--brand-100); color: var(--brand-400); }
-.shortcut.soon { color: var(--ink-500); }
-.soon .shortcut-tile { border: 1px dashed var(--border-strong); background: var(--cream-100); color: var(--ink-300); }
-.soon-badge { position: absolute; top: -4px; left: calc(50% + 6px); padding: 0 4px; border-radius: 4px; background: var(--cream-300); color: var(--ink-700); font-size: 10px; font-weight: 700; line-height: 16px; white-space: nowrap; }
 .duty-row { display: flex; align-items: center; min-height: 48px; padding-right: 16px; font-size: 15px; }
 .duty-row strong { flex: 1; padding: 8px 16px; }
 .duty-label { align-self: stretch; display: flex; align-items: center; flex: none; width: 92px; padding: 0 14px; border-right: 1px solid var(--line); background: var(--label-bg); font-size: 13px; font-weight: 500; color: var(--ink-700); }
@@ -3392,7 +3389,6 @@ details[open] > summary .row-arrow { transform: rotate(90deg); }
 .member-input { resize: vertical; font-family: inherit; line-height: 1.7; }
 .perm-list { display: flex; flex-wrap: wrap; gap: 6px 12px; max-width: 320px; }
 .perm { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-900); cursor: pointer; }
-.perm-soon { color: var(--ink-300); cursor: default; }
 .office-badge { background: var(--brand-100); color: var(--brand-500); }
 
 /* ===== 주간 공지 ===== */
@@ -3589,6 +3585,19 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .dues-already b { color: var(--ink-500); font-weight: 500; }
 .dues-already b.done { color: var(--brand-700); font-weight: 700; }
 .dues-form .segment button { height: 44px; padding: 0 2px; font-size: 13px; white-space: nowrap; }
+.dues-ledger-link { display: flex; align-items: center; gap: 10px; min-height: 52px; margin-bottom: 12px; padding: 0 16px; color: var(--ink-900); font-size: 15px; text-decoration: none; }
+.list-card.dues-ledger-link > * { border-top: 0; }
+.dues-ledger-link .dues-label { margin-left: auto; }
+.ledger-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand-700); font-size: 14px; font-weight: 600; text-decoration: none; }
+.ledger-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.ledger-months button { height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink-700); font-size: 14px; font-weight: 600; }
+.ledger-months button[aria-pressed="true"] { border-color: var(--brand-400); background: var(--brand-400); color: var(--surface); }
+.ledger-no { flex: none; width: 36px; display: flex; flex-direction: column; font-size: 12px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
+.ledger-no > span { font-size: 13px; color: var(--ink-700); }
+.ledger-amount { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
+.ledger-amount b { font-size: 15px; color: var(--dday-fg); }
+.ledger-amount b.income { color: var(--brand-700); }
+.ledger-sums { margin-top: 12px; }
 .dues-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--cream-50); }
 .dues-form :is(input, select) { width: 100%; min-width: 0; min-height: 46px; font-size: 16px; } /* 16px: 아이폰 자동 확대 방지 */
 .dues-pledges { margin-bottom: 12px; }
