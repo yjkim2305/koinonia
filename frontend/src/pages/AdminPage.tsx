@@ -171,7 +171,7 @@ export default function AdminPage() {
 
       <section className="admin-section">
         <div className="section-title">회원 {users.data ? `(${users.data.length}명)` : ''}</div>
-        <p className="muted">공지 쓰기는 새 공지와 주간 공지를 만들고 고치고 지우는 권한이에요. 식조 관리는 모든 조를 편성하는 권한이고, 식조장은 체크하지 않아도 자기 조를 관리해요. 흐린 항목은 준비 중인 기능이에요.</p>
+        <p className="muted">공지 쓰기는 새 공지와 주간 공지를 만들고 고치고 지우는 권한이에요. 식조 관리는 모든 조를 편성하는 권한이고, 식조장은 체크하지 않아도 자기 조를 관리해요. 리빙박스 관리는 물품과 살 것을 등록하고 고치는 권한이에요. 흐린 항목은 준비 중인 기능이에요.</p>
         {users.isError && <div className="alert alert-error" role="alert">{getErrorMessage(users.error)}</div>}
         {users.isPending ? <div className="muted">불러오는 중...</div> : (
           <div className="admin-list">

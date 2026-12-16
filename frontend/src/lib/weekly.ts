@@ -45,9 +45,16 @@ export const daysBetween = (from: string, to: string) => Math.round((toUtc(to).g
 /** 그 날짜가 속한 주(주일~토)의 주일. */
 export const sundayOf = (iso: string) => addDays(iso, -weekday(iso));
 
+/** 기기 시간대의 오늘. */
+export const todayIso = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+/** '2026-12-13' → '12.13' */
+export const shortDate = (iso: string) => iso.slice(5).replace('-', '.');
+
 /** 오늘이 주일이면 오늘, 아니면 다가오는 주일. */
 export function upcomingSunday(now = new Date()): string {
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = todayIso(now);
   return weekday(today) === 0 ? today : addDays(sundayOf(today), 7);
 }
 
@@ -76,6 +83,10 @@ export function birthdaysInWeek(all: Birthday[], sunday: string): Birthday[] {
 /** 화면에 보일 조원 이름. 식조장에는 "(식조장)"을 붙인다. */
 export const labeledMembers = (t: MealTeam | undefined): string[] =>
   t?.members.map(m => m === t.leader ? `${m}(식조장)` : m) ?? [];
+
+/** 주간 공지에 적힌 식조장 이름. 없으면 ''. */
+export const mealLeaderOf = (w: Weekly): string =>
+  w.meal.members.find(m => m.endsWith('(식조장)'))?.replace('(식조장)', '').trim() ?? '';
 
 /** 새 주간 공지의 초기값: 순번은 지난 공지 다음, 생일자는 명단에서. 행사는 비워 둔다. */
 export function buildWeekly(sunday: string, previous: Weekly | null, roster: Roster): Weekly {

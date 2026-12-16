@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import Layout from '../components/Layout';
 import ProtectedRoute from '../components/ProtectedRoute';
+import HomePage from '../pages/HomePage';
+import LivingBoxPage from '../pages/LivingBoxPage';
 import LoginPage from '../pages/LoginPage';
 import AccountPage from '../pages/AccountPage';
 import AdminPage from '../pages/AdminPage';
@@ -19,9 +21,10 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { path: '/', element: <Navigate to="/notices" replace /> },
+      { path: '/', element: <HomePage /> },
       { path: '/notices', element: <NoticesPage /> },
       { path: '/meals', element: <MealsPage /> },
+      { path: '/livingbox', element: <LivingBoxPage /> },
       // 성경 읽기 — 권/장은 URL 에 두어 공유·새로고침에도 같은 곳이 열린다.
       // 검색은 ?q= 로 붙는다(/bible?q=사랑).
       { path: '/bible', element: <BiblePage /> },
@@ -31,7 +34,7 @@ export const router = createBrowserRouter([
       { path: '/bible/:book/:chapter', element: <BiblePage /> },
       { path: '/account', element: <AccountPage /> },
       { path: '/admin', element: <ProtectedRoute admin><AdminPage /></ProtectedRoute> },
-      { path: '*', element: <Navigate to="/notices" replace /> },
+      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ], {

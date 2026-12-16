@@ -35,11 +35,13 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="로그인"
-      sub="이름과 비밀번호를 입력하세요."
-      footer={<>
-        <div>처음이라면 비밀번호는 핸드폰 뒷자리 4개예요.</div>
-        <div>로그인이 안 되면 관리자에게 문의하세요.</div>
-      </>}
+      footer={
+        <ul>
+          <li>가입 화면은 없어요. 관리자가 이름으로 등록해 드려요.</li>
+          <li>처음 비밀번호는 핸드폰 뒷자리 4개이고, 로그인하면 새 비밀번호를 정해요.</li>
+          <li>비밀번호를 잊으면 관리자에게 초기화를 요청하세요.</li>
+        </ul>
+      }
     >
       {error && <div className="auth-error" role="alert">{error}</div>}
 
@@ -47,12 +49,12 @@ export default function LoginPage() {
         <div className="form-group">
           <label htmlFor="name">이름</label>
           <input id="name" type="text" value={name} onChange={e => setName(e.target.value)}
-            placeholder="이름 입력" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} required />
+            placeholder="등록된 이름" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} required />
         </div>
         <div className="form-group">
           <label htmlFor="password">비밀번호</label>
           <input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)}
-            placeholder="비밀번호 입력" autoComplete="current-password" maxLength={100} required />
+            placeholder="비밀번호" autoComplete="current-password" maxLength={100} required />
         </div>
         <label className="auth-remember">
           <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} />

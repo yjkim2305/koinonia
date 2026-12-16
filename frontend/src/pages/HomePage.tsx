@@ -1,0 +1,115 @@
+import { Link } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
+import { getErrorMessage } from '../api/client';
+import { getMealBoard } from '../api/meals';
+import { getCurrentWeekly, getRecentNotices } from '../api/notices';
+import Icon, { type IconName } from '../components/Icons';
+import NoticeLine from '../components/NoticeLine';
+import { useAuth } from '../contexts/auth';
+import { useCanMeals, useMyInfo } from '../hooks/useMyInfo';
+import { titleLabels } from '../lib/titles';
+import { mealLeaderOf, shortDate, todayIso, WEEKDAYS, weekday } from '../lib/weekly';
+
+const SOON_ICONS: Partial<Record<Permission, IconName>> = { ACCOUNTING: 'card', MEMBER: 'people', MEETING: 'chat' };
+
+/** 홈: 내 요약, 업무 바로가기, 최근 공지, 이번 주 섬김. */
+export default function HomePage() {
+  const { user } = useAuth();
+  const canNotices = canViewNotices(user);
+  const canMeals = useCanMeals();
+  const info = useMyInfo();
+  const myTeam = info.data?.mealTeam;
+  const board = useQuery({ queryKey: ['meals'], queryFn: getMealBoard, enabled: !!myTeam });
+  const recent = useQuery({ queryKey: ['notices', 'recent'], queryFn: getRecentNotices, enabled: canNotices });
+  const weekly = useQuery({ queryKey: ['notices', 'current-weekly'], queryFn: getCurrentWeekly, enabled: canNotices });
+
+  const today = todayIso();
+  const nextMeal = board.data?.meals.filter(m => m.team === myTeam && m.date >= today).map(m => m.date).sort()[0];
+  const show = (pending: boolean, failed: boolean, value: string | null | undefined, empty: string) =>
+    pending ? '…' : failed ? '—' : value || empty;
+  const summary = [
+    ['내 식조', show(info.isPending, info.isError, myTeam, '미등록')],
+    ['다음 식조', show(info.isPending || board.isLoading, info.isError || board.isError,
+      nextMeal && `${shortDate(nextMeal)} (${WEEKDAYS[weekday(nextMeal)]})`, '미정')],
+    ['생일', show(info.isPending, info.isError, info.data?.birthday?.replace('-', '.'), '미등록')],
+  ];
+  const shortcuts: { path: string; label: string; icon: IconName }[] = [
+    ...(canNotices ? [{ path: '/notices', label: '공지', icon: 'megaphone' as const }] : []),
+    ...(canMeals ? [{ path: '/meals', label: '식조', icon: 'meal' as const }] : []),
+    { path: '/livingbox', label: '리빙박스', icon: 'box' },
+    { path: '/bible', label: '성경', icon: 'book' },
+    { path: '/bible/reading', label: '읽기표', icon: 'check' },
+  ];
+  const w = weekly.data?.weekly;
+  const leader = w && mealLeaderOf(w);
+  const duties: [string, string | undefined, string?][] = [
+    ['식조', w?.meal.team, leader && `식조장 ${leader}`],
+    ['리빙박스', w?.livingbox.now],
+    ['빵배부', w?.bread.now],
+  ];
+
+  return (
+    <div className="home-page">
+      <section className="home-top">
+        <div>
+          <h1>{user?.name} 님, 안녕하세요</h1>
+          <p>{[roleLabel(user?.role), ...titleLabels(user?.titles)].join(' · ')}</p>
+        </div>
+        <Link to="/account" className="home-account">내 정보</Link>
+      </section>
+      <dl className="home-summary cells">
+        {summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+
+      <section className="block">
+        <h2 className="section-title">업무 바로가기</h2>
+        <div className="list-card shortcut-grid">
+          {shortcuts.map(s => (
+            <Link key={s.path} to={s.path} className="shortcut">
+              <span className="shortcut-tile"><Icon name={s.icon} size={24} /></span>{s.label}
+            </Link>
+          ))}
+          {PERMISSIONS.filter(p => !p.ready).map(p => (
+            <div key={p.key} className="shortcut soon">
+              <span className="shortcut-tile"><Icon name={SOON_ICONS[p.key] ?? 'box'} size={24} /></span>{p.label}
+              <span className="soon-badge">준비중</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {canNotices && (
+        <>
+          <section className="block">
+            <div className="block-head">
+              <h2 className="section-title">공지사항</h2>
+              <Link to="/notices" className="block-more">더보기<Icon name="chevron" size={14} /></Link>
+            </div>
+            <div className="list-card">
+              {recent.isPending && <div className="list-empty">불러오는 중...</div>}
+              {recent.isError && <div className="list-empty" role="alert">{getErrorMessage(recent.error)}</div>}
+              {recent.data?.length === 0 && <div className="list-empty">아직 공지가 없어요.</div>}
+              {recent.data?.map(n => <Link key={n.id} to={`/notices?open=${n.id}`} className="list-row"><NoticeLine notice={n} /></Link>)}
+            </div>
+          </section>
+
+          <section className="block">
+            <h2 className="section-title">{weekly.data && weekly.data.week_date > today ? '다가오는 주 섬김' : '이번 주 섬김'}</h2>
+            <div className="list-card">
+              {weekly.isPending && <div className="list-empty">불러오는 중...</div>}
+              {weekly.isError && <div className="list-empty" role="alert">{getErrorMessage(weekly.error)}</div>}
+              {weekly.data === null && <div className="list-empty">이번 주 주간 공지가 올라오면 여기에 보여요.</div>}
+              {w && duties.map(([label, value, extra]) => (
+                <div key={label} className="duty-row">
+                  <span className="duty-label">{label}</span><strong>{value || '-'}</strong>
+                  {extra && <span className="duty-extra">{extra}</span>}
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

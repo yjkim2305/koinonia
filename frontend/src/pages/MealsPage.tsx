@@ -6,10 +6,11 @@ import {
   type Meal, type MealBoard, type MealTeamInfo,
 } from '../api/meals';
 import { getErrorMessage } from '../api/client';
+import Icon from '../components/Icons';
 import Modal from '../components/Modal';
 import { useDialog } from '../contexts/dialog';
 import { useCanMeals } from '../hooks/useMyInfo';
-import { addDays, upcomingSunday, WEEKDAYS } from '../lib/weekly';
+import { addDays, daysBetween, shortDate, todayIso, upcomingSunday, WEEKDAYS } from '../lib/weekly';
 
 const fmtDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -28,56 +29,76 @@ function useMealMutation<T>(fn: (v: T) => Promise<void>, onDone?: () => void) {
   });
 }
 
-/** 반찬 한 줄. 같은 조 조원이면 누구 줄이든 고쳐 쓴다. 조원이 아니면(관리자 등) 읽기만. */
-function DishRow({ meal, name, leader, mine, editable }: { meal: Meal; name: string; leader: boolean; mine: boolean; editable: boolean }) {
+function DishForm({ meal, name, mine, onClose }: { meal: Meal; name: string; mine: boolean; onClose: () => void }) {
   const saved = meal.dishes[name] ?? '';
   const [text, setText] = useState(saved);
-  const save = useMealMutation(setDish);
-  const changed = text.trim() !== saved;
-
+  const save = useMealMutation(setDish, onClose);
+  const id = `dish-${meal.id}-${name}`;
   return (
-    <form className={`dish-row ${mine ? 'mine' : ''}`} onSubmit={e => { e.preventDefault(); if (changed) save.mutate({ id: meal.id, name, dish: text }); }}>
-      <span className="dish-name">{name}{leader && <span className="badge office-badge">식조장</span>}</span>
-      {editable ? (
-        <span className="dish-edit">
-          <input type="text" value={text} maxLength={200} onChange={e => setText(e.target.value)} autoComplete="off"
-            aria-label={`${name} 반찬`} placeholder={mine ? '가져올 반찬을 적어 주세요' : '아직 안 적음'} />
-          {changed && <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending}>저장</button>}
-        </span>
-      ) : <span className={saved ? 'dish-text' : 'dish-text muted'}>{saved || '아직 안 적음'}</span>}
+    <form className="dish-form" onSubmit={e => {
+      e.preventDefault();
+      if (text.trim() === saved) onClose();
+      else save.mutate({ id: meal.id, name, dish: text });
+    }}>
+      <label className="dish-name" htmlFor={id}>{name}</label>
+      <input id={id} type="text" value={text} maxLength={200} onChange={e => setText(e.target.value)} autoComplete="off" autoFocus
+        placeholder={mine ? '가져올 반찬을 적어 주세요' : '반찬'} />
+      <div className="dish-buttons">
+        <button type="button" className="btn btn-sm btn-secondary" onClick={onClose}>취소</button>
+        <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending}>{save.isPending ? '저장 중...' : '저장'}</button>
+      </div>
       {save.isError && <div className="dish-error" role="alert">{getErrorMessage(save.error)}</div>}
     </form>
   );
 }
 
-function MealCard({ meal, board, open, onEdit, onDelete }: {
-  meal: Meal; board: MealBoard; open: boolean; onEdit: () => void; onDelete: () => void;
-}) {
-  const team = board.teams.find(t => t.team === meal.team);
-  const members = team?.members ?? [];
+/** 이름 | 반찬. 같은 조 조원이면 누구 줄이든 눌러서 고쳐 쓴다. 조원이 아니면(관리자 등) 읽기만. */
+function DishList({ meal, board, onEdit, onDelete }: { meal: Meal; board: MealBoard; onEdit: () => void; onDelete: () => void }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const members = board.teams.find(t => t.team === meal.team)?.members ?? [];
   // 적은 뒤 조가 바뀐 사람의 반찬도 남겨 보여 준다
   const names = [...members, ...Object.keys(meal.dishes).filter(n => !members.includes(n))];
+  const inTeam = members.includes(board.me);
   return (
-    <details className="notice-card" open={open}>
-      <summary>
-        <div className="notice-title">{fmtDate(meal.date)} · {meal.team}</div>
-        <div className="notice-meta muted">{names.length}명 중 {Object.keys(meal.dishes).length}명 적음</div>
-      </summary>
-      <div className="meal-body">
+    <>
+      <div className="list-card">
         {meal.note && <p className="meal-note">{meal.note}</p>}
-        {names.map(n => (
-          // 저장된 값이 바뀌면 다시 마운트해 입력칸을 새 값으로 맞춘다
-          <DishRow key={`${n}:${meal.dishes[n] ?? ''}`} meal={meal} name={n} leader={n === team?.leader} mine={n === board.me}
-            editable={members.includes(board.me) && members.includes(n)} />
-        ))}
+        {names.length === 0 && <div className="list-empty">아직 조원이 없어요.</div>}
+        {names.map(n => {
+          if (editing === n) return <DishForm key={n} meal={meal} name={n} mine={n === board.me} onClose={() => setEditing(null)} />;
+          const dish = meal.dishes[n];
+          const content = (
+            <>
+              <span className="dish-name">{n}</span>
+              <span className={`dish-text ${dish ? '' : 'none'}`}>{dish || '아직 안 적었어요'}</span>
+              {n === board.me && <span className="me-badge">나</span>}
+            </>
+          );
+          return inTeam && members.includes(n)
+            ? <button key={n} type="button" className="dish-row" onClick={() => setEditing(n)} aria-label={`${n} 반찬 ${dish ? `${dish}, 고치기` : '적기'}`}>{content}</button>
+            : <div key={n} className="dish-row">{content}</div>;
+        })}
       </div>
+      {inTeam && editing === null && (
+        <button type="button" className="btn-outline" onClick={() => setEditing(board.me)}>
+          <Icon name="pencil" size={18} />내 반찬 {meal.dishes[board.me] ? '고치기' : '적기'}
+        </button>
+      )}
       {canManage(meal.role) && (
-        <div className="notice-actions">
+        <div className="meal-manage">
           <button type="button" className="btn btn-sm btn-secondary" onClick={onEdit}>날짜·안내 수정</button>
-          <button type="button" className="btn btn-sm btn-secondary" onClick={onDelete}>삭제</button>
+          <button type="button" className="btn btn-sm btn-secondary" onClick={onDelete}>식조 삭제</button>
         </div>
       )}
-    </details>
+    </>
+  );
+}
+
+function MemberChips({ team }: { team: MealTeamInfo }) {
+  return (
+    <ul className="chips">
+      {team.members.map(n => <li key={n} className={n === team.leader ? 'leader' : ''}>{n}{n === team.leader && ' · 식조장'}</li>)}
+    </ul>
   );
 }
 
@@ -155,7 +176,7 @@ function TeamForm({ team, candidates, onClose }: { team: MealTeamInfo; candidate
   );
 }
 
-/** 식조: 날짜별 반찬(우리 조 것만 내려온다)과 조 편성. */
+/** 식조: 우리 조 다음 식조와 반찬(날짜·반찬은 우리 조 것만 내려온다), 조 편성표. */
 export default function MealsPage() {
   const dialog = useDialog();
   const allowed = useCanMeals();
@@ -176,54 +197,101 @@ export default function MealsPage() {
   if (allowed === false) return <Navigate to="/" replace />;
 
   const data = board.data;
+  const today = todayIso();
   const managed = data?.teams.filter(t => canManage(t.role)) ?? [];
+  const myTeam = data?.teams.find(t => t.members.includes(data.me));
   const recent = addDays(upcomingSunday(), -7);
   const upcoming = data?.meals.filter(m => m.date > recent).reverse() ?? []; // 가까운 날짜부터
   const past = data?.meals.filter(m => m.date <= recent) ?? [];
-  const card = (m: Meal, open: boolean) => data && (
-    <MealCard key={m.id} meal={m} board={data} open={open} onEdit={() => setMealForm(m)} onDelete={() => void confirmRemove(m)} />
+  const nextOf = (team: string) => upcoming.find(m => m.team === team && m.date >= today);
+  const next = myTeam && nextOf(myTeam.team);
+  const others = upcoming.filter(m => m !== next);
+  const dday = next ? daysBetween(today, next.date) : 0;
+
+  const dishes = (m: Meal) => data && (
+    <DishList meal={m} board={data} onEdit={() => setMealForm(m)} onDelete={() => void confirmRemove(m)} />
+  );
+  const mealList = (title: string, meals: Meal[]) => meals.length > 0 && (
+    <section className="block">
+      <h2 className="section-title">{title}</h2>
+      <div className="list-card">
+        {meals.map(m => (
+          <details key={m.id} className="meal-item">
+            <summary>
+              <strong>{fmtDate(m.date)} · {m.team}</strong>
+              <span className="meal-count">반찬 {Object.keys(m.dishes).length}개</span>
+              <span className="row-arrow"><Icon name="chevron" size={18} /></span>
+            </summary>
+            <div className="meal-item-body">{dishes(m)}</div>
+          </details>
+        ))}
+      </div>
+    </section>
   );
 
   return (
     <div className="meals-page">
-      <div className="page-hero notices-head">
-        <h1>식조</h1>
-        {managed.length > 0 && <button type="button" className="btn btn-primary" onClick={() => setMealForm('new')}>식조 만들기</button>}
-      </div>
+      <div className="page-hero"><h1>식조</h1></div>
 
       {board.isError && <div className="alert alert-error" role="alert">{getErrorMessage(board.error)}</div>}
       {board.isPending && <div className="muted">불러오는 중...</div>}
 
       {data && (
         <>
-          <div className="notice-list">
-            {upcoming.length === 0 && <div className="empty-state">예정된 식조가 없어요. 우리 조 식조장이 만들면 여기에 반찬을 적을 수 있어요.</div>}
-            {upcoming.map(m => card(m, true))}
-          </div>
-
-          <div className="section-title meal-section">식조 편성</div>
-          <div className="team-grid">
-            {data.teams.map(t => (
-              <section key={t.team} className="form-card team-card">
-                <div className="team-head">
-                  <strong>{t.team}</strong>
-                  {canManage(t.role) && <button type="button" className="btn btn-sm btn-secondary" onClick={() => setTeamForm(t)}>편성</button>}
+          {myTeam && (
+            <section className="list-card">
+              <div className="my-team-head"><h2>우리 조</h2><span className="team-badge">{myTeam.team}</span></div>
+              <div className="my-team-body">
+                <div>
+                  <div className="my-team-label">다음 식조</div>
+                  <div className="my-team-date">
+                    {next
+                      ? <>{fmtDate(next.date)}<span className="dday">{dday === 0 ? '오늘' : `D-${dday}`}</span></>
+                      : <span className="none">아직 안 정했어요</span>}
+                  </div>
                 </div>
-                <ul>
-                  {t.members.map(n => <li key={n} className={n === data.me ? 'mine' : ''}>{n}{n === t.leader && <span className="badge office-badge">식조장</span>}</li>)}
-                </ul>
-              </section>
-            ))}
-          </div>
-
-          {past.length > 0 && (
-            <>
-              <div className="section-title meal-section">지난 식조</div>
-              <div className="notice-list">{past.map(m => card(m, false))}</div>
-            </>
+                <MemberChips team={myTeam} />
+              </div>
+            </section>
           )}
+
+          {next && (
+            <section className="block">
+              <h2 className="section-title">반찬 · {shortDate(next.date)}</h2>
+              {dishes(next)}
+            </section>
+          )}
+
+          {mealList(myTeam ? '다른 예정 식조' : '예정된 식조', others)}
+
+          <section className="block">
+            <h2 className="section-title">식조 편성표</h2>
+            <div className="list-card">
+              <div className="team-cols team-cols-head" aria-hidden="true"><span>조</span><span>식조장</span><span>인원</span><span>다음 날짜</span></div>
+              {data.teams.length === 0 && <div className="list-empty">아직 편성한 조가 없어요.</div>}
+              {data.teams.map(t => {
+                const date = nextOf(t.team)?.date;
+                return (
+                  <details key={t.team} className={`team-row ${t === myTeam ? 'mine' : ''}`}>
+                    <summary className="team-cols" aria-label={`${t.team}, 식조장 ${t.leader || '없음'}, ${t.members.length}명${date ? `, 다음 식조 ${fmtDate(date)}` : ''}`}>
+                      <strong>{t.team}</strong><span>{t.leader || '-'}</span><span>{t.members.length}명</span><span>{date ? shortDate(date) : '-'}</span>
+                    </summary>
+                    <div className="team-detail">
+                      <MemberChips team={t} />
+                      {canManage(t.role) && <button type="button" className="btn btn-sm btn-secondary" onClick={() => setTeamForm(t)}>편성 고치기</button>}
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+            <p className="block-hint">조를 누르면 조원이 보여요.{data.teams.some(t => t.role === null) && ' 날짜는 우리 조 것만 보여요.'}</p>
+          </section>
+
+          {mealList('지난 식조', past)}
         </>
       )}
+
+      {managed.length > 0 && <button type="button" className="fab" onClick={() => setMealForm('new')}><Icon name="pencil" size={18} />식조 만들기</button>}
 
       <Modal open={mealForm !== null} title={mealForm === 'new' ? '식조 만들기' : '식조 수정'} onClose={() => setMealForm(null)}>
         <MealForm meal={mealForm === 'new' ? null : mealForm} teams={managed} onClose={() => setMealForm(null)} />
