@@ -58,6 +58,7 @@ export async function getPrayers(): Promise<Prayer[]> {
 }
 
 export async function savePrayer({ id, prayer }: { id: number; prayer: string }): Promise<void> {
+  if (prayer.length > 5000) throw new ApiError(400, { code: 'INVALID_INPUT', message: '한 사람의 기도제목이 너무 길어요. 조금 줄여 주세요.' });
   const { error } = await supabase.rpc('prayer_save', { p_id: id, p_prayer: prayer });
   if (error) throw fromPostgrestError(error);
 }

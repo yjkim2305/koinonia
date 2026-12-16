@@ -3494,7 +3494,17 @@ button.dish-row:hover { background: var(--cream-50); }
 .contact-form-pair > *, .contact-form-pair input, .contact-form-pair select { min-width: 0; width: 100%; }
 .field-error { color: var(--danger); font-size: 13px; }
 .prayer-copy { min-width: 44px; min-height: 44px; margin: -10px 0; padding: 0 4px; border: 0; background: transparent; color: var(--brand-700); font-size: 13px; font-weight: 600; }
-.prayer-item { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 0; background: transparent; color: inherit; text-align: left; }
+.prayer-item { padding: 6px 16px 10px; }
 .list-card > * + .prayer-item { border-top: 1px solid var(--line); }
-.prayer-text { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 15px; line-height: 1.6; color: var(--ink-700); }
-.prayer-text.empty { font-size: 13px; color: var(--ink-500); }
+.prayer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.prayer-add, .prayer-delete { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; font-size: 13px; font-weight: 600; }
+.prayer-add { margin-right: -8px; color: var(--brand-700); }
+.prayer-delete { margin-right: auto; color: var(--danger); }
+.prayer-text { width: 100%; min-height: 44px; display: flex; align-items: flex-start; gap: 6px; padding: 10px 0; border: 0; background: transparent; overflow-wrap: anywhere; text-align: left; font-size: 15px; line-height: 1.5; color: var(--ink-700); }
+.prayer-text > :last-child { min-width: 0; }
+.prayer-no { flex: none; min-width: 20px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
+.prayer-editor { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
+/* 16px: 아이폰이 입력칸을 누를 때 화면을 확대하지 않는다. scroll-margin: 자판이 떠도 아래 저장 버튼까지 보인다. */
+.prayer-editor textarea { width: 100%; padding: 12px; border: 1px solid var(--brand-700); border-radius: 8px; background: var(--surface); color: var(--ink-900); font: inherit; font-size: 16px; line-height: 1.5; resize: none; scroll-margin: 80px 0 150px; }
+.prayer-editor-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.prayer-editor-actions .btn { width: auto; min-height: 44px; }

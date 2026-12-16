@@ -55,6 +55,10 @@ export function groupByDept<T extends Listed>(members: T[], dept: string) {
   ].filter(g => g.members.length > 0);
 }
 
+/** 기도제목은 한 줄에 하나씩 저장한다. 직접 적은 "1." 같은 번호는 화면이 붙이므로 뗀다. */
+export const splitPrayers = (text: string) =>
+  text.split('\n').map(line => line.trim().replace(/^\d{1,2}[.)]\s*(?!\d)/, '')).filter(Boolean);
+
 /** 카톡에 붙여 넣을 부별 기도제목. 적은 사람만 넣는다. */
 export const prayersText = (dept: string, members: Prayer[]) =>
-  [`🙏 ${dept} 기도제목`, ...members.filter(m => m.prayer).map(m => `▪ ${m.name}\n${m.prayer}`)].join('\n\n');
+  [`🙏 ${dept} 기도제목`, ...members.filter(m => m.prayer).map(m => `▪ ${m.name}\n${splitPrayers(m.prayer).map((t, i) => `${i + 1}. ${t}`).join('\n')}`)].join('\n\n');
