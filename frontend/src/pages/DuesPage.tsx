@@ -220,6 +220,7 @@ export default function DuesPage() {
       <div className="page-hero"><h1>기관회비</h1></div>
       <TermNav term={term} onChange={setTerm} />
       <Link to="/dues/ledger" className="list-card dues-ledger-link"><Icon name="book" size={20} /><b>회계 장부</b><span className="dues-label">달마다 수입·지출</span><Icon name="chevron" size={16} /></Link>
+      <PledgeLink />
 
       {board.isError && <div className="alert alert-error" role="alert">{getErrorMessage(board.error)}</div>}
       {board.isPending && <div className="muted">불러오는 중...</div>}
@@ -231,7 +232,6 @@ export default function DuesPage() {
           <EntryList title="입금 내역" entries={b.deposits} members={b.members} deposits={b.deposits} term={term} canEdit={b.canEdit} />
           <EntryList title="연합회 송금 내역" entries={b.transfers} term={term} canEdit={b.canEdit} />
           <MonthlyChart deposits={ofKind(b.deposits, 'DUES')} month={month} />
-          <PledgeLink />
           <MemberList title="월별 회비 납부 현황" members={b.members} deposits={ofKind(b.deposits, 'DUES')} term={term} canEdit={b.canEdit} savePledges={savePledges} />
         </div>
       )}

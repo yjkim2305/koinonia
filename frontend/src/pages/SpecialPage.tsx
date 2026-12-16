@@ -204,6 +204,7 @@ export default function SpecialPage() {
   return (
     <div className="dues-page">
       <div className="page-hero"><h1>특별회비</h1></div>
+      <PledgeLink />
       <TermNav term={term} onChange={setTerm} />
       {board.isError && <div className="alert alert-error" role="alert">{getErrorMessage(board.error)}</div>}
       {board.isPending && <div className="muted">불러오는 중...</div>}
@@ -213,7 +214,6 @@ export default function SpecialPage() {
           <EntryList title="사용 내역" kind="expenses" board={b} term={term} />
           <EntryList title="입금 내역" kind="deposits" board={b} term={term} />
           <AccountCard account={b.account} canEdit={b.canEdit} getNumber={getSpecialAccountNumber} saveAccount={saveSpecialAccount} />
-          <PledgeLink />
           <MemberList title="월별 특별회비 납부 현황" members={b.members} deposits={ofKind(b.deposits, 'SPECIAL')} term={term} canEdit={b.canEdit} savePledges={saveSpecialPledges} />
         </div>
       )}
