@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getReadingProgress } from '../api/bible';
@@ -9,7 +9,6 @@ import { positionLabels } from '../lib/titles';
 import { applyTheme, isDarkNow, loadTheme, saveTheme, type ThemeChoice } from '../utils/theme';
 import { loadSidebarCollapsed, saveSidebarCollapsed } from '../utils/sidebar';
 import Icon, { BrandMark, type IconName } from './Icons';
-import Modal from './Modal';
 
 interface MenuItem {
   id: string;
@@ -17,23 +16,22 @@ interface MenuItem {
   label: string;
   title?: string; // 상단 바에 보일 이름. 없으면 label
   icon: IconName;
-  tab?: boolean;  // 폰 하단 탭에 둘 메뉴. 나머지는 '전체 메뉴'에서 연다
   unlisted?: boolean; // 메뉴에는 없고 성경 화면에서만 들어가는 화면. 상단 바 이름용
 }
 
 // 메뉴는 고정이다 — 서버에서 메뉴를 내려받지 않는다.
 const baseItems: MenuItem[] = [
-  { id: 'home', path: '/', label: '홈', title: '코이노니아', icon: 'home', tab: true },
-  { id: 'notices', path: '/notices', label: '공지', title: '공지사항', icon: 'megaphone', tab: true },
-  { id: 'meals', path: '/meals', label: '식조', icon: 'meal', tab: true },
+  { id: 'home', path: '/', label: '홈', title: '코이노니아', icon: 'home' },
+  { id: 'notices', path: '/notices', label: '공지', title: '공지사항', icon: 'megaphone' },
+  { id: 'meals', path: '/meals', label: '식조', icon: 'meal' },
   { id: 'living', path: '/livingbox', label: '리빙박스', icon: 'box' },
   { id: 'members', path: '/members', label: '회원관리', icon: 'people' },
   { id: 'prayers', path: '/prayers', label: '기도제목', icon: 'heart' },
   { id: 'dues', path: '/dues', label: '기관회비', icon: 'card' },
-  { id: 'bible', path: '/bible', label: '성경', icon: 'book', tab: true },
+  { id: 'bible', path: '/bible', label: '성경', icon: 'book' },
   { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check' },
   { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter', unlisted: true },
-  { id: 'account', path: '/account', label: '내 정보', icon: 'user', tab: true },
+  { id: 'account', path: '/account', label: '내 정보', icon: 'user' },
 ];
 const adminItem: MenuItem = { id: 'admin', path: '/admin', label: '관리', icon: 'sliders' };
 
@@ -50,7 +48,11 @@ export default function Layout() {
   const position = positionLabels(user?.titles).join(', ');
   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
   const [collapsed, setCollapsed] = useState<boolean>(loadSidebarCollapsed);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const tabs = useRef<HTMLElement>(null);
+  // 하단 메뉴가 화면보다 길면 지금 화면의 메뉴가 보이게 넘겨 둔다
+  useEffect(() => {
+    tabs.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [pathname]);
   const canMeals = useCanMeals();
   const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', !canMembers(user) && 'members'];
   const items = [...baseItems.filter(i => !i.unlisted && !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
@@ -96,9 +98,16 @@ export default function Layout() {
         </Link>
         <div className="mobile-header-actions">
           {canViewNotices(user) && <Link to="/notices" className="bar-btn" aria-label="알림 — 공지사항 보기"><Icon name="bell" size={22} /></Link>}
-          <button type="button" className="bar-btn" onClick={() => setMenuOpen(true)} aria-label="전체 메뉴" aria-haspopup="dialog">
-            <Icon name="menu" size={22} />
-          </button>
+          {pathname === '/' && (
+            <>
+              <button type="button" className="bar-btn" onClick={toggleTheme} aria-label={dark ? '밝은 화면으로' : '어두운 화면으로'}>
+                <Icon name={dark ? 'sun' : 'moon'} size={20} /><span>{dark ? '밝게' : '어둡게'}</span>
+              </button>
+              <button type="button" className="bar-btn" onClick={() => void handleLogout()}>
+                <Icon name="logout" size={20} /><span>로그아웃</span>
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -155,7 +164,7 @@ export default function Layout() {
               {position && <span className="user-role">{position}</span>}
             </div>
           </div>
-          {/* 데스크톱에는 전체 메뉴가 없다 → 여기에도 테마 전환을 둔다 */}
+          {/* 폰에서는 홈 상단 바에 있다 */}
           <button className="theme-full" onClick={toggleTheme} title={dark ? '밝은 화면' : '어두운 화면'}>
             <Icon name={dark ? 'sun' : 'moon'} size={18} />
             <span className="btn-label">{dark ? '밝은 화면' : '어두운 화면'}</span>
@@ -171,11 +180,10 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      {/* 폰 하단 탭 — 자주 쓰는 메뉴만. 나머지는 상단 바의 '전체 메뉴' */}
-      <nav className="bottom-nav" aria-label="주요 메뉴">
-        {items.filter(m => m.tab).map(m => {
-          // 읽기표·형광펜은 탭이 없으니 성경 탭을 켜 둔다
-          const active = m.id === 'bible' ? pathname.startsWith('/bible') : isItemActive(m.path, pathname);
+      {/* 폰 하단 메뉴 — 모든 메뉴를 한 줄에. 넘치면 옆으로 넘긴다 */}
+      <nav ref={tabs} className="bottom-nav" aria-label="주요 메뉴">
+        {items.map(m => {
+          const active = isItemActive(m.path, pathname);
           return (
             <Link key={m.id} to={m.path} className={`bottom-nav-item ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined}>
               <Icon name={m.icon} size={22} />
@@ -184,22 +192,6 @@ export default function Layout() {
           );
         })}
       </nav>
-
-      <Modal open={menuOpen} title="전체 메뉴" onClose={() => setMenuOpen(false)}>
-        <div className="menu-list">
-          {items.map(m => (
-            <Link key={m.id} to={m.path} className={`menu-row ${isItemActive(m.path, pathname) ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
-              <Icon name={m.icon} /><span>{m.title && m.id !== 'home' ? m.title : m.label}</span>
-            </Link>
-          ))}
-          <button type="button" className="menu-row menu-split" onClick={toggleTheme}>
-            <Icon name={dark ? 'sun' : 'moon'} /><span>{dark ? '밝은 화면으로' : '어두운 화면으로'}</span>
-          </button>
-          <button type="button" className="menu-row" onClick={() => void handleLogout()}>
-            <Icon name="logout" /><span>로그아웃</span>
-          </button>
-        </div>
-      </Modal>
     </div>
   );
 }

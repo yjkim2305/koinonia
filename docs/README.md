@@ -47,8 +47,8 @@ Claude 디자인 캔버스: https://claude.ai/artifact/WvhoHxJj7JezcsWxeREVtD
 
 ## 공통 레이아웃 → `components/Layout.tsx`
 
-- **상단 바** 56px, 배경 primary. 왼쪽: 흰 30px 라운드 사각형 안에 아이콘 마크 + 제목(16px bold 흰색) + 아래 작은 줄 `코이노니아 통합관리시스템`(11px). 오른쪽: 알림·전체 메뉴 아이콘 버튼(44px).
-- **하단 탭 바** 64px, 흰 배경, 위 테두리 `#DDE2E9`. 탭: 홈 / 공지 / 식조 / 성경 / 내 정보. 활성 탭 primary + bold, 나머지 `#5F6878`. 지금 사이드바(`utils/sidebar.ts`)는 폰에서 이 탭 바로 바꾼다.
+- **상단 바** 56px, 배경 primary. 왼쪽: 흰 30px 라운드 사각형 안에 아이콘 마크 + 제목(16px bold 흰색) + 아래 작은 줄 `코이노니아 통합관리시스템`(11px). 오른쪽: 알림 버튼(44px), 홈에서는 테마 전환·로그아웃 버튼도.
+- **하단 탭 바** 64px, 흰 배경, 위 테두리 `#DDE2E9`. 쓸 수 있는 모든 메뉴를 한 줄에 두고 넘치면 옆으로 넘긴다. 활성 탭 primary + bold, 나머지 `#5F6878`. 지금 사이드바(`utils/sidebar.ts`)는 폰에서 이 탭 바로 바꾼다.
 - 메뉴 노출 조건은 기존 권한 함수(`canViewNotices`, `useCanMeals`, `canAdmin`)를 그대로 쓴다.
 
 ## 화면별
