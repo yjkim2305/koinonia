@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '../api/client';
-import { submitPledge } from '../api/pledge';
+import { findPledgeNames, NAME_QUERY_MIN, submitPledge } from '../api/pledge';
 import AuthShell from '../components/AuthShell';
 import { MoneyInput } from '../components/DuesForm';
+import NamePicker from '../components/NamePicker';
 import { useAuth } from '../contexts/auth';
 import { pledgeTerm, won } from '../lib/dues';
+import { cleanName } from '../lib/supabase';
 
 /** 회비 작정: 로그인하지 않아도 연다. 이름이 회원 명단과 같으면 그 회원의 기관회비·특별회비 월 작정액으로 들어간다. */
 export default function PledgePage() {
@@ -16,6 +18,9 @@ export default function PledgePage() {
   const [dues, setDues] = useState(0);
   const [special, setSpecial] = useState(0);
   const name = typed ?? user?.name ?? '';
+  const query = cleanName(name);
+  const found = useQuery({ queryKey: ['pledge-names', query], queryFn: () => findPledgeNames(query), enabled: query.length >= NAME_QUERY_MIN, staleTime: 60_000, retry: false });
+  const hint = query.length < NAME_QUERY_MIN ? '두 글자부터 찾아요. 초성(ㄱㅊㅅ)으로도 찾을 수 있어요.' : found.data ? '회원 명단에서 찾지 못했어요. 이름을 확인해 주세요.' : '';
   const save = useMutation({ mutationFn: submitPledge, onSuccess: () => qc.invalidateQueries({ queryKey: ['dues'] }) });
   const term = pledgeTerm();
   const back = <Link to={isAuthenticated ? '/' : '/login'} className="pledge-back">{isAuthenticated ? '홈으로' : '로그인 화면으로'}</Link>;
@@ -44,7 +49,7 @@ export default function PledgePage() {
       <form className="auth-form-stack" onSubmit={e => { e.preventDefault(); save.mutate({ name, dues, special }); }}>
         <div className="form-group">
           <label htmlFor="p-name">이름</label>
-          <input id="p-name" type="text" value={name} onChange={e => setTyped(e.target.value)} placeholder="회원 명단에 있는 이름" autoComplete="name" spellCheck={false} maxLength={20} required />
+          <NamePicker id="p-name" names={found.data ?? []} value={name} onChange={n => { setTyped(n); save.reset(); }} unknownHint={hint} />
         </div>
         <div className="form-group">
           <label htmlFor="p-dues">기관회비 한 달 금액 (원)</label>

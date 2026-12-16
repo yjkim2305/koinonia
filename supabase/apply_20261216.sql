@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 21개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비, 특별회비 월별 납부, 메뉴별 권한, 로그인 없는 회비 작정)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 22개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비, 특별회비 월별 납부, 메뉴별 권한, 로그인 없는 회비 작정, 작정 이름 찾기)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/21 living_box ─────
+-- ───── 1/22 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/21 living_box_no_qty ─────
+-- ───── 2/22 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/21 living_box_view ─────
+-- ───── 3/22 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/21 members ─────
+-- ───── 4/22 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/21 members_admin ─────
+-- ───── 5/22 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/21 members_prayer ─────
+-- ───── 6/22 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/21 member_birthdays ─────
+-- ───── 7/22 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/21 members_birthday_fill ─────
+-- ───── 8/22 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/21 members_permission ─────
+-- ───── 9/22 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/21 members_assign_dept ─────
+-- ───── 10/22 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,7 +350,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/21 prayers_permission ─────
+-- ───── 11/22 prayers_permission ─────
 do $step$ begin
 if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
@@ -416,7 +416,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 12/21 prayers_own ─────
+-- ───── 12/22 prayers_own ─────
 do $step$ begin
 if true then
 execute $body$
@@ -459,7 +459,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 13/21 dues ─────
+-- ───── 13/22 dues ─────
 do $step$ begin
 if to_regclass('public.dues_deposits') is null then
 execute $body$
@@ -577,7 +577,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 14/21 dues_account_guard ─────
+-- ───── 14/22 dues_account_guard ─────
 do $step$ begin
 if to_regprocedure('public.dues_account_number()') is null then
 execute $body$
@@ -688,7 +688,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 15/21 dues_thanks_offering ─────
+-- ───── 15/22 dues_thanks_offering ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'dues_deposits' and column_name = 'kind') then
@@ -700,7 +700,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 16/21 dues_board_private ─────
+-- ───── 16/22 dues_board_private ─────
 do $step$ begin
 if true then
 execute $body$
@@ -735,7 +735,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 17/21 dues_ledger ─────
+-- ───── 17/22 dues_ledger ─────
 do $step$ begin
 if to_regclass('public.dues_ledger') is null then
 execute $body$
@@ -796,7 +796,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 18/21 special_dues ─────
+-- ───── 18/22 special_dues ─────
 do $step$ begin
 if to_regclass('public.special_pledges') is null then
 execute $body$
@@ -962,7 +962,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 19/21 special_monthly ─────
+-- ───── 19/22 special_monthly ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'special_deposits' and column_name = 'kind') then
@@ -1006,7 +1006,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 20/21 menu_permissions ─────
+-- ───── 20/22 menu_permissions ─────
 do $step$ begin
 if true then
 execute $body$
@@ -1182,7 +1182,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 21/21 public_pledge ─────
+-- ───── 21/22 public_pledge ─────
 do $step$ begin
 if true then
 execute $body$
@@ -1239,6 +1239,33 @@ begin
 end $$;
 revoke execute on function public.pledge_submit(text, int, int) from public;
 grant execute on function public.pledge_submit(text, int, int) to anon, authenticated;
+$body$;
+end if;
+end $step$;
+
+-- ───── 22/22 pledge_names ─────
+do $step$ begin
+if true then
+execute $body$
+-- 회비 작정 화면의 이름 찾기. 로그인 없이 부를 수 있으므로 명단을 통째로 주지 않는다: 두 글자부터 찾고 이름만 6명까지 준다.
+-- 초성으로도 찾는다(ㄱㅊㅅ → 김철수). 찾는 방법은 화면의 NamePicker 와 같다.
+create or replace function private.initials(name text) returns text
+language sql immutable set search_path = '' as $$
+  select coalesce(string_agg(case when ascii(c) between 44032 and 55203
+                    then substr('ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', (ascii(c) - 44032) / 588 + 1, 1) else c end, '' order by o), '')
+    from regexp_split_to_table(name, '') with ordinality x(c, o)
+$$;
+revoke execute on function private.initials(text) from public, anon, authenticated;
+
+create or replace function public.pledge_names(p_query text) returns text[]
+language sql stable security definer set search_path = '' as $$
+  select array(
+    select m.name from public.members m, (select lower(left(private.clean_name(p_query), 20)) as q) x
+     where char_length(x.q) >= 2 and (strpos(lower(m.name), x.q) > 0 or strpos(private.initials(m.name), x.q) > 0)
+     order by lower(m.name) <> x.q, m.name limit 6)
+$$;
+revoke execute on function public.pledge_names(text) from public;
+grant execute on function public.pledge_names(text) to anon, authenticated;
 $body$;
 end if;
 end $step$;
