@@ -5,21 +5,15 @@ import {
   deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledge, savePledges,
   type DuesAccount, type DuesAccountInput, type DuesBoard, type DepositKind, type DuesDeposit, type DuesMember, type DuesTransfer,
 } from '../api/dues';
+import MemberCard from '../components/MemberDues';
 import { useDialog } from '../contexts/dialog';
-import { memberMonths, monthlyTotals, shortWon, sum, TERM_MONTHS, termOf, termRange, won, type MemberMonth } from '../lib/dues';
+import {
+  KINDS, kindLabel, memberDues, monthlyTotals, OFFERINGS, ofKind, shortWon, sum, TERM_MONTHS, termOf, termProgress, termRange, won,
+} from '../lib/dues';
 import { shortDate, todayIso } from '../lib/weekly';
 import { copyText } from '../utils/share';
 
 const RECENT = 10; // 내역은 처음에 이만큼만 보인다
-const KINDS: { kind: DepositKind; label: string }[] = [
-  { kind: 'DUES', label: '회비' },
-  { kind: 'FIRST_HALF', label: '상반기 감사예물' },
-  { kind: 'SECOND_HALF', label: '하반기 감사예물' },
-];
-const OFFERINGS = KINDS.slice(1);
-const kindLabel = (kind: DepositKind) => KINDS.find(k => k.kind === kind)!.label;
-const ofKind = (deposits: DuesDeposit[], kind: DepositKind) => deposits.filter(d => d.kind === kind);
-
 const REVEAL_MS = 30_000; // 전체 계좌번호를 띄워 두는 시간
 
 function useDuesMutation<T>(fn: (v: T) => Promise<void>) {
@@ -216,78 +210,11 @@ function PledgeTable({ members, term, onClose }: { members: DuesMember[]; term: 
   );
 }
 
-interface MemberDues { member: DuesMember; deposits: DuesDeposit[]; paid: number; months: MemberMonth[]; behind: MemberMonth[]; owed: number }
-
-/** due: 이미 지난 달 수. 그 안에서 덜 찬 달이 밀린 달이다. */
-function memberDues(member: DuesMember, all: DuesDeposit[], due: number): MemberDues {
-  const deposits = all.filter(d => d.memberId === member.id && d.kind === 'DUES');
-  const monthly = member.monthly ?? 0;
-  const months = monthly ? memberMonths(deposits, monthly) : [];
-  const behind = months.slice(0, due).filter(x => x.filled < monthly);
-  return { member, deposits, paid: sum(deposits), months, behind, owed: behind.reduce((t, x) => t + monthly - x.filled, 0) };
-}
-
-/** 한 달의 상태. 색만으로 알리지 않게 글자도 같이 준다. */
-function monthState(x: MemberMonth, monthly: number, past: boolean): { cls: string; text: string } {
-  if (x.filled >= monthly) return { cls: 'full', text: x.late ? '늦게 냄' : x.deposited ? '냄' : '미리 냄' };
-  if (x.filled > 0) return { cls: past ? 'part late' : 'part', text: '일부만' };
-  return past ? { cls: 'late', text: '안 냄' } : { cls: '', text: '아직' };
-}
-
-/** 이름 옆 한마디: 밀렸는지, 이번 달을 냈는지 */
-function MemberBadge({ d, month }: { d: MemberDues; month: number | null }) {
-  const { monthly } = d.member;
-  if (!monthly) return <span className="dues-badge">작정 전</span>;
-  if (d.behind.length) return <span className="dues-badge late">{d.behind.length}달 밀림</span>;
-  if (month === null) return d.months.every(x => x.filled >= monthly) ? <span className="dues-badge ok">모두 냄</span> : null;
-  return d.months[TERM_MONTHS.indexOf(month)].filled >= monthly
-    ? <span className="dues-badge ok">이번 달 냄</span>
-    : <span className="dues-badge">이번 달 아직</span>;
-}
-
-/** 이름을 누르면 펼쳐지는 개인 상세: 얼마나 잘 냈는지, 달마다 상태, 입금한 날짜 */
-function MemberDetail({ d, month, due, onEdit }: { d: MemberDues; month: number | null; due: number; onEdit?: () => void }) {
-  const monthly = d.member.monthly ?? 0;
-  const onTime = d.months.slice(0, due).filter(x => x.filled >= monthly && !x.late).length;
-  return (
-    <div className="dues-detail">
-      {monthly > 0 && (
-        <>
-          {due > 0 && (
-            <dl className="dues-totals">
-              <div><dt>제때 낸 달</dt><dd>{due}달 중 {onTime}달</dd></div>
-              <div><dt>낸 금액</dt><dd>{won(d.paid)}</dd></div>
-              <div><dt>밀린 금액</dt><dd>{won(d.owed)}</dd></div>
-            </dl>
-          )}
-          <ul className="dues-tiles">
-            {d.months.map((x, i) => {
-              const state = monthState(x, monthly, i < due);
-              return (
-                <li key={x.month} className={`dues-tile ${state.cls}${x.month === month ? ' now' : ''}`}>
-                  <span>{x.month}월</span><b>{state.text}</b><span>{x.deposited ? `${shortWon(x.deposited)} 입금` : '입금 없음'}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-      <div className="dues-paylog">
-        <span className="dues-label">회비 입금한 날</span>
-        {d.deposits.length === 0 && <span className="dues-label">이 회기에 입금한 회비가 없어요.</span>}
-        {d.deposits.map(x => <div key={x.id}><span>{shortDate(x.date)}</span><b>{won(x.amount)}</b></div>)}
-      </div>
-      {onEdit && <button type="button" className="btn btn-secondary" onClick={onEdit}>작정액 {monthly ? '고치기' : '입력'}</button>}
-    </div>
-  );
-}
-
 /** 회원별 납부 현황. 접힌 줄에 열두 달과 안 낸 달이 보이고, 누르면 그 사람의 상세가 펼쳐진다. */
-function MemberList({ board, term, month }: { board: DuesBoard; term: number; month: number | null }) {
+function MemberList({ board, term }: { board: DuesBoard; term: number }) {
   const [editing, setEditing] = useState<number | 'all' | null>(null);
-  const [open, setOpen] = useState<number | null>(null);
   const [filter, setFilter] = useState('all'); // 'all' | 'late' | 달(그 달을 안 낸 사람)
-  const due = month !== null ? TERM_MONTHS.indexOf(month) : term < termOf(todayIso()) ? 12 : 0;
+  const { month, due } = termProgress(term);
   const rows = board.members.map(m => memberDues(m, board.deposits, due));
   const pledged = rows.filter(d => d.member.monthly);
   const unpaid = (m: number) => pledged.filter(d => d.months[TERM_MONTHS.indexOf(m)].filled < d.member.monthly!);
@@ -315,28 +242,7 @@ function MemberList({ board, term, month }: { board: DuesBoard; term: number; mo
         {shown.map(d => {
           const m = d.member;
           if (editing === m.id) return <PledgeForm key={m.id} member={m} term={term} onClose={() => setEditing(null)} />;
-          return (
-            <div key={m.id}>
-              <button type="button" className="dues-person" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>
-                <span className="dues-person-head">
-                  <b>{m.name}</b>
-                  <MemberBadge d={d} month={month} />
-                  <span className="dues-label">{m.monthly ? `월 ${shortWon(m.monthly)} · ` : ''}낸 금액 {shortWon(d.paid)}</span>
-                </span>
-                {!!m.monthly && (
-                  <span className="dues-strip" aria-hidden="true">
-                    {d.months.map((x, i) => (
-                      <span key={x.month} className={`dues-cell ${monthState(x, m.monthly!, i < due).cls}${x.month === month ? ' now' : ''}`}>{x.month}</span>
-                    ))}
-                  </span>
-                )}
-                {d.behind.length > 0 && (
-                  <span className="dues-behind">안 낸 달 <b>{d.behind.map(x => `${x.month}월${x.filled ? '(일부만 냄)' : ''}`).join(', ')}</b> · {won(d.owed)} 밀림</span>
-                )}
-              </button>
-              {open === m.id && <MemberDetail d={d} month={month} due={due} onEdit={board.canEdit ? () => setEditing(m.id) : undefined} />}
-            </div>
-          );
+          return <MemberCard key={m.id} d={d} month={month} due={due} onEdit={board.canEdit ? () => setEditing(m.id) : undefined} />;
         })}
       </div>
       <div className="dues-legend">
@@ -497,11 +403,10 @@ function EntryList({ title, entries, members, deposits, term, canEdit }: {
 
 /** 회비: 작정액·입금·연합회 송금. 회원 모두가 보고, 회계가 적는다(canEdit 은 DB 가 정하고 RLS 가 다시 막는다). */
 export default function DuesPage() {
-  const today = todayIso();
-  const current = termOf(today);
+  const current = termOf(todayIso());
   const [term, setTerm] = useState(current);
   const board = useQuery({ queryKey: ['dues', term], queryFn: () => getDuesBoard(term), staleTime: 0, refetchOnWindowFocus: true });
-  const month = term === current ? Number(today.slice(5, 7)) : null;
+  const { month } = termProgress(term);
   const b = board.data;
 
   return (
@@ -521,7 +426,7 @@ export default function DuesPage() {
           <Summary board={b} />
           <AccountCard board={b} />
           <MonthlyChart deposits={ofKind(b.deposits, 'DUES')} month={month} />
-          <MemberList board={b} term={term} month={month} />
+          <MemberList board={b} term={term} />
           <OfferingList board={b} />
           <EntryList title="입금 내역" entries={b.deposits} members={b.members} deposits={b.deposits} term={term} canEdit={b.canEdit} />
           <EntryList title="연합회 송금 내역" entries={b.transfers} term={term} canEdit={b.canEdit} />

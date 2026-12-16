@@ -2,16 +2,43 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { can, canMembers, canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
+import { getDuesBoard } from '../api/dues';
 import { getMealBoard } from '../api/meals';
 import { getCurrentWeekly, getRecentNotices } from '../api/notices';
 import Icon, { type IconName } from '../components/Icons';
+import MemberCard from '../components/MemberDues';
 import NoticeLine from '../components/NoticeLine';
 import { useAuth } from '../contexts/auth';
 import { useCanMeals, useMyInfo } from '../hooks/useMyInfo';
+import { memberDues, OFFERINGS, ofKind, sum, termOf, termProgress, won } from '../lib/dues';
 import { titleLabels } from '../lib/titles';
 import { mealLeaderOf, shortDate, todayIso, WEEKDAYS, weekday } from '../lib/weekly';
 
 const SOON_ICONS: Partial<Record<Permission, IconName>> = { MEETING: 'chat' };
+
+/** 내 기관회비. 이번 회기에 작정한 사람에게만 보인다. 계정과 회원 명단은 이름이 같다(DB 가 맞춘다). */
+function MyDues({ name }: { name: string }) {
+  const term = termOf(todayIso());
+  const board = useQuery({ queryKey: ['dues', term], queryFn: () => getDuesBoard(term) });
+  const me = board.data?.members.find(m => m.name.toLowerCase() === name.toLowerCase());
+  if (!board.data || !me?.monthly) return null;
+  const { month, due } = termProgress(term);
+  return (
+    <section className="block">
+      <div className="block-head">
+        <h2 className="section-title">내 기관회비</h2>
+        <Link to="/dues" className="block-more">더보기<Icon name="chevron" size={14} /></Link>
+      </div>
+      <div className="list-card">
+        <MemberCard d={memberDues(me, board.data.deposits, due)} month={month} due={due} />
+        {OFFERINGS.map(({ kind, label }) => {
+          const paid = sum(ofKind(board.data.deposits, kind).filter(d => d.memberId === me.id));
+          return <div key={kind} className="dues-entry"><span className="dues-who">{label}</span>{paid ? <b>{won(paid)}</b> : <span className="dues-label">아직</span>}</div>;
+        })}
+      </div>
+    </section>
+  );
+}
 
 /** 홈: 내 요약, 업무 바로가기, 최근 공지, 이번 주 섬김. */
 export default function HomePage() {
@@ -81,6 +108,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {user && <MyDues name={user.name} />}
 
       {canNotices && (
         <>

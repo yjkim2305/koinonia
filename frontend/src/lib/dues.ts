@@ -1,3 +1,6 @@
+import type { DepositKind, DuesDeposit, DuesMember } from '../api/dues';
+import { todayIso } from './weekly';
+
 /** 회기는 12월에 시작해 다음 해 11월에 끝난다. 이름은 끝나는 해: 2027년 회기 = 2026.12 ~ 2027.11. DB 의 dues_board() 와 같다. */
 export const termOf = (iso: string) => Number(iso.slice(0, 4)) + (iso.slice(5, 7) === '12' ? 1 : 0);
 export const TERM_MONTHS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
@@ -33,4 +36,33 @@ export function memberMonths(deposits: { date: string; amount: number }[], month
     }
   });
   return months;
+}
+
+export const KINDS: { kind: DepositKind; label: string }[] = [
+  { kind: 'DUES', label: '회비' },
+  { kind: 'FIRST_HALF', label: '상반기 감사예물' },
+  { kind: 'SECOND_HALF', label: '하반기 감사예물' },
+];
+export const OFFERINGS = KINDS.slice(1);
+export const kindLabel = (kind: DepositKind) => KINDS.find(k => k.kind === kind)!.label;
+export const ofKind = (deposits: DuesDeposit[], kind: DepositKind) => deposits.filter(d => d.kind === kind);
+
+/** 이번 달(지난·다음 회기면 null)과 이미 지난 달 수 */
+export function termProgress(term: number): { month: number | null; due: number } {
+  const today = todayIso();
+  const current = termOf(today);
+  if (term !== current) return { month: null, due: term < current ? 12 : 0 };
+  const month = Number(today.slice(5, 7));
+  return { month, due: TERM_MONTHS.indexOf(month) };
+}
+
+export interface MemberDues { member: DuesMember; deposits: DuesDeposit[]; paid: number; months: MemberMonth[]; behind: MemberMonth[]; owed: number }
+
+/** due: 이미 지난 달 수. 그 안에서 덜 찬 달이 밀린 달이다. */
+export function memberDues(member: DuesMember, all: DuesDeposit[], due: number): MemberDues {
+  const deposits = all.filter(d => d.memberId === member.id && d.kind === 'DUES');
+  const monthly = member.monthly ?? 0;
+  const months = monthly ? memberMonths(deposits, monthly) : [];
+  const behind = months.slice(0, due).filter(x => x.filled < monthly);
+  return { member, deposits, paid: sum(deposits), months, behind, owed: behind.reduce((t, x) => t + monthly - x.filled, 0) };
 }
