@@ -226,9 +226,9 @@ export default function DuesPage() {
       {b && (
         <div key={term}>
           <Summary board={b} />
+          <AccountCard account={b.account} canEdit={b.canEdit} getNumber={getDuesAccountNumber} saveAccount={saveDuesAccount} />
           <EntryList title="입금 내역" entries={b.deposits} members={b.members} deposits={b.deposits} term={term} canEdit={b.canEdit} />
           <EntryList title="연합회 송금 내역" entries={b.transfers} term={term} canEdit={b.canEdit} />
-          <AccountCard account={b.account} canEdit={b.canEdit} getNumber={getDuesAccountNumber} saveAccount={saveDuesAccount} />
           <MonthlyChart deposits={ofKind(b.deposits, 'DUES')} month={month} />
           <MemberList title="월별 회비 납부 현황" members={b.members} deposits={ofKind(b.deposits, 'DUES')} term={term} canEdit={b.canEdit} savePledges={savePledges} />
         </div>
