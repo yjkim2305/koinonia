@@ -36,17 +36,22 @@ function MyDues({ name }: { name: string }) {
   );
 }
 
-/** 내 특별회비. 이번 회기에 작정한 사람에게만 보인다. */
+/** 내 특별회비. 이번 회기에 기관회비나 특별회비를 작정한 사람에게만 보인다. */
 function MySpecial({ name }: { name: string }) {
   const term = termOf(todayIso());
+  const isMe = (m: { name: string }) => m.name.toLowerCase() === name.toLowerCase();
   const board = useQuery({ queryKey: ['dues', 'special', term], queryFn: () => getSpecialBoard(term) });
-  const me = board.data?.members.find(m => m.name.toLowerCase() === name.toLowerCase());
-  if (!board.data || !me?.monthly) return null;
+  const dues = useQuery({ queryKey: ['dues', term], queryFn: () => getDuesBoard(term) });
+  const me = board.data?.members.find(isMe);
+  if (!board.data || !me || !(me.monthly || dues.data?.members.find(isMe)?.monthly)) return null;
   const { month, due } = termProgress(term);
   return (
     <section className="block">
       <h2 className="section-title">내 특별회비</h2>
-      <div className="list-card"><MemberCard d={memberDues(me, board.data.deposits.filter(d => d.kind === 'SPECIAL'), due)} month={month} due={due} /></div>
+      <div className="list-card">
+        <MemberCard d={memberDues(me, board.data.deposits.filter(d => d.kind === 'SPECIAL'), due)} month={month} due={due} />
+        {!me.monthly && <Link to="/pledge" className="dues-entry"><span className="dues-who">아직 작정하지 않았어요</span><b>작정하기</b></Link>}
+      </div>
     </section>
   );
 }
