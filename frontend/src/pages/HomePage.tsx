@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { can, canMembers, canPrayers, canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
+import { can, canMembers, canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { getMealBoard } from '../api/meals';
 import { getCurrentWeekly, getRecentNotices } from '../api/notices';
@@ -39,7 +39,7 @@ export default function HomePage() {
     ...(canMeals ? [{ path: '/meals', label: '식조', icon: 'meal' as const }] : []),
     ...(can(user, 'LIVING_BOX') ? [{ path: '/livingbox', label: '리빙박스', icon: 'box' as const }] : []),
     ...(canMembers(user) ? [{ path: '/members', label: '회원관리', icon: 'people' as const }] : []),
-    ...(canPrayers(user) ? [{ path: '/prayers', label: '기도제목', icon: 'heart' as const }] : []),
+    { path: '/prayers', label: '기도제목', icon: 'heart' as const },
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];

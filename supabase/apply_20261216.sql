@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 11개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 12개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/11 living_box ─────
+-- ───── 1/12 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/11 living_box_no_qty ─────
+-- ───── 2/12 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/11 living_box_view ─────
+-- ───── 3/12 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/11 members ─────
+-- ───── 4/12 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/11 members_admin ─────
+-- ───── 5/12 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/11 members_prayer ─────
+-- ───── 6/12 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/11 member_birthdays ─────
+-- ───── 7/12 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/11 members_birthday_fill ─────
+-- ───── 8/12 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/11 members_permission ─────
+-- ───── 9/12 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/11 members_assign_dept ─────
+-- ───── 10/12 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,9 +350,9 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/11 prayers_permission ─────
+-- ───── 11/12 prayers_permission ─────
 do $step$ begin
-if to_regprocedure('private.can_prayers()') is null then
+if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
 -- 회원관리(MEMBER)와 기도제목(PRAYER) 권한을 나눈다. 관리자, 회장, 1·2·3부 부장은 체크 없이 둘 다 쓴다.
 -- 기도제목은 members 의 열이라 RLS 로 못 나눈다. 열 권한을 빼고 prayer_list·prayer_save 로만 읽고 쓴다.
@@ -412,6 +412,49 @@ grant execute on function public.prayer_list(), public.prayer_save(bigint, text)
 revoke select on public.members from authenticated;
 revoke insert (prayer), update (prayer) on public.members from authenticated;
 grant select (id, profile_id, name, dept, position, birthday, phone, address, note, updated_by, updated_at) on public.members to authenticated;
+$body$;
+end if;
+end $step$;
+
+-- ───── 12/12 prayers_own ─────
+do $step$ begin
+if true then
+execute $body$
+-- 기도제목: 모든 회원이 전부 보고, 자기 것만 고친다. 관리자, 회장, 부장·차장은 전부 고친다.
+-- 그래서 PRAYER 체크는 더 쓰지 않는다(목록의 값은 남겨 둔다).
+
+create or replace function private.can_edit_prayers() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles
+                  where id = auth.uid() and not must_change_password
+                    and (role = 'ADMIN' or officer = '회장'
+                         or care_role in ('부장', '차장')))
+$$;
+
+drop function if exists public.prayer_list(), private.can_prayers();
+create function public.prayer_list() returns table (id bigint, name text, dept text, "position" text, prayer text, can_edit boolean)
+language sql stable security definer set search_path = '' as $$
+  select m.id, m.name, m.dept, m.position, m.prayer, coalesce(m.profile_id = auth.uid(), false) or private.can_edit_prayers()
+    from public.members m
+   where private.is_active()
+   order by m.name
+$$;
+
+create or replace function public.prayer_save(p_id bigint, p_prayer text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.can_edit_prayers()
+     and not (private.is_active() and exists (select 1 from public.members where id = p_id and profile_id = auth.uid())) then
+    raise exception '자기 기도제목만 고칠 수 있어요.' using hint = 'FORBIDDEN', errcode = '42501';
+  end if;
+  update public.members set prayer = trim(p_prayer) where id = p_id;
+  if not found then
+    raise exception '이미 지워진 회원이에요.' using hint = 'MEMBER_NOT_FOUND';
+  end if;
+end $$;
+
+revoke execute on function private.can_edit_prayers(), public.prayer_list(), public.prayer_save(bigint, text) from public, anon, authenticated;
+grant execute on function public.prayer_list(), public.prayer_save(bigint, text) to authenticated;
 $body$;
 end if;
 end $step$;

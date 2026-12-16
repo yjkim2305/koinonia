@@ -3501,6 +3501,7 @@ button.dish-row:hover { background: var(--cream-50); }
 .prayer-add { margin-right: -8px; color: var(--brand-700); }
 .prayer-delete { margin-right: auto; color: var(--danger); }
 .prayer-text { width: 100%; min-height: 44px; display: flex; align-items: flex-start; gap: 6px; padding: 10px 0; border: 0; background: transparent; overflow-wrap: anywhere; text-align: left; font-size: 15px; line-height: 1.5; color: var(--ink-700); }
+button.prayer-text:disabled { opacity: 1; cursor: default; }
 .prayer-text > :last-child { min-width: 0; }
 .prayer-no { flex: none; min-width: 20px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
 .prayer-editor { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }

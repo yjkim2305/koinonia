@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router';
-import { canPrayers } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import type { Prayer } from '../api/members';
 import { useAuth } from '../contexts/auth';
@@ -50,17 +48,14 @@ function PrayerEditor({ draft, pending, error, onChange, onSave, onCancel, onDel
   );
 }
 
-/** 기도제목: 부별로 모아 보고, 누른 줄을 그 자리에서 고친다. 관리자, 회장, 1·2·3부 부장, 따로 체크한 회원만 쓴다(DB 함수가 다시 막는다). */
+/** 기도제목: 부별로 모아 보고, 누른 줄을 그 자리에서 고친다. 보는 것은 누구나 전부, 고칠 수 있는 줄(can_edit)은 DB 가 정한다: 관리자·회장·부장·차장은 전부, 회원은 자기 것. */
 export default function PrayersPage() {
   const { user } = useAuth();
-  const allowed = canPrayers(user);
   const [dept, setDept] = useState(ALL_DEPTS);
   const [draft, setDraft] = useState<Draft | null>(null);
   const dialog = useDialog();
   const save = useSavePrayer();
-  const members = usePrayers(allowed);
-
-  if (!allowed) return <Navigate to="/" replace />;
+  const members = usePrayers(!!user);
 
   const groups = groupByDept(members.data ?? [], dept);
 
@@ -124,10 +119,10 @@ export default function PrayersPage() {
                 <div key={m.id} className="prayer-item">
                   <div className="prayer-head">
                     <span className="contact-name">{m.name}</span>
-                    <button type="button" className="prayer-add" aria-label={`${m.name} 기도제목 추가`} onClick={() => void open(m, null)}>+ 추가</button>
+                    {m.can_edit && <button type="button" className="prayer-add" aria-label={`${m.name} 기도제목 추가`} onClick={() => void open(m, null)}>+ 추가</button>}
                   </div>
                   {items.map((t, i) => (editing?.index === i ? <div key={i}>{editor}</div> : (
-                    <button key={i} type="button" className="prayer-text" onClick={() => void open(m, i, t)}><span className="prayer-no">{i + 1}.</span><span>{t}</span></button>
+                    <button key={i} type="button" className="prayer-text" disabled={!m.can_edit} onClick={() => void open(m, i, t)}><span className="prayer-no">{i + 1}.</span><span>{t}</span></button>
                   )))}
                   {editing && (editing.index === null || editing.index >= items.length) && editor}
                 </div>

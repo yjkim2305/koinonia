@@ -68,7 +68,8 @@ supabase/apply_20261216.sql  리빙박스·회원관리·기도제목. migration
 
 ## 회원관리·기도제목
 
-- 메뉴는 둘(회원관리: 연락처·주소·생일·메모, 기도제목: 부별 기도제목)이고 테이블은 `members` 하나다. 보기와 쓰기 모두 **관리자, 회장, 1·2·3부 부장과 관리 화면에서 체크한 회원만**. 체크는 따로다: 회원관리 `MEMBER`(`private.can_members()`, `canMembers`), 기도제목 `PRAYER`(`private.can_prayers()`, `canPrayers`).
+- 메뉴는 둘(회원관리: 연락처·주소·생일·메모, 기도제목: 부별 기도제목)이고 테이블은 `members` 하나다. 회원관리는 보기와 쓰기 모두 **관리자, 회장, 1·2·3부 부장과 `MEMBER` 를 체크한 회원만**(`private.can_members()`, `canMembers`).
+- 기도제목은 모든 회원이 전부 보고 자기 것만 고친다. 관리자·회장·부장·차장은 전부 고친다(`private.can_edit_prayers()`, 화면은 `prayer_list()` 의 `can_edit`).
 - 기도제목은 한 사람에 여러 개를 적고 `members.prayer` 에 한 줄에 하나씩 저장한다. 번호는 화면이 붙인다.
 - 기도제목(`members.prayer`)은 테이블에서 직접 못 읽고 `prayer_list()`·`prayer_save()` 로만 쓴다. `members` 를 `select('*')` 하면 권한 오류가 난다.
 - 계정을 등록하면 명단에 자동으로 들어온다. 계정이 있는 회원의 이름·직분은 관리 화면(`profiles`)이 원본이고 트리거가 명단에 반영한다. 부는 양쪽에서 바꿀 수 있고 서로 반영된다. 부장·차장의 부는 권한과 이어져 있어 관리 화면에서만 바꾼다.

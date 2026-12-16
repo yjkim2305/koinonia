@@ -16,7 +16,7 @@ export interface Member {
   updated_at: string;
 }
 /** 기도제목 화면이 받는 것. 연락처는 들어 있지 않다. */
-export type Prayer = Pick<Member, 'id' | 'name' | 'dept' | 'position'> & { prayer: string };
+export type Prayer = Pick<Member, 'id' | 'name' | 'dept' | 'position'> & { prayer: string; can_edit: boolean };
 export type MemberInput = Pick<Member, 'name' | 'dept' | 'position' | 'birthday' | 'phone' | 'address' | 'note'>;
 
 /** RLS 에 막히거나 이미 지워졌으면 오류 없이 0행이 바뀐다 → 실패로 알린다. */
