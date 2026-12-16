@@ -3147,7 +3147,6 @@ a { color: inherit; text-decoration: none; }
 .admin-page > .block, .dues-page > .block { margin-bottom: 26px; }
 .admin-page .role-admin { color: #17345F; }
 .pledge-url > span { flex-basis: 100%; border-top: 0; color: var(--ink-700); font-size: 13px; }
-.pledge-link { display: grid; place-items: center; height: 48px; border: 1px solid var(--border); border-radius: 8px; color: var(--ink-900); font-size: 15px; font-weight: 600; }
 .pledge-back { display: grid; place-items: center; min-height: 44px; color: var(--ink-700); font-size: 14px; }
 .pledge-total { margin: 0; color: var(--ink-700); font-size: 15px; }
 .pledge-total b { color: var(--ink-900); }
