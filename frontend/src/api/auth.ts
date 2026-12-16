@@ -41,12 +41,6 @@ export function togglePermission(list: Permission[], key: Permission): Permissio
     .filter(k => (levels.includes(k) ? on : list).includes(k));
 }
 
-/** "공지 보기", "식조 우리 조 관리"처럼 메뉴마다 가장 높은 권한만. */
-export const permissionLabels = (list: Permission[]) => PERMISSION_MENUS.flatMap(m => {
-  const top = m.levels.filter(l => list.includes(l.key)).at(-1);
-  return top ? [`${m.menu} ${top.label}`] : [];
-});
-
 // DB(private.check_password)와 같은 규칙.
 export const PASSWORD_MIN = 10;
 export const PASSWORD_HINT = `${PASSWORD_MIN}자 이상. 흔한 비밀번호·이름이 들어간 비밀번호는 안 돼요.`;

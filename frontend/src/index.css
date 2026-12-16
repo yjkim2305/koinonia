@@ -3097,13 +3097,12 @@ a { color: inherit; text-decoration: none; }
   border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow);
 }
 .admin-row {
-  display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center;
+  display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
   padding: 12px 18px; border-top: 1px solid var(--border); font-size: 14px;
 }
 .admin-row:first-child { border-top: none; }
 .admin-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .admin-name { font-weight: 600; color: var(--ink-900); }
-.admin-meta select { padding: 6px 10px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink-900); }
 .admin-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .admin-status { background: var(--cream-200); color: var(--ink-700); }
 .admin-status-active { background: var(--ok-bg); color: var(--ok-fg); }
@@ -3111,6 +3110,7 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 720px) {
   .admin-row { grid-template-columns: 1fr; gap: 8px; }
   .admin-actions { justify-content: flex-start; }
+  .admin-actions .btn { padding-inline: 9px; }
 }
 
 /* ========================================================
@@ -3387,7 +3387,6 @@ details[open] > summary .row-arrow { transform: rotate(90deg); }
 
 /* ===== 회원 등록·권한 ===== */
 .member-input { resize: vertical; font-family: inherit; line-height: 1.7; }
-.perm-summary { color: var(--ink-700); font-size: 13px; line-height: 1.5; word-break: keep-all; }
 .perm-menu { min-width: 0; margin: 0; padding: 12px 0; border: 0; border-top: 1px solid var(--border); }
 .perm-menu:first-child { border-top: 0; }
 .perm-menu legend { float: left; width: 100%; padding: 0; color: var(--ink-900); font-size: 15px; font-weight: 700; }

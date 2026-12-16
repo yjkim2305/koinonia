@@ -4,7 +4,7 @@ import {
   createUsers, deleteUser, getUsers, resetPassword, setPermissions, setTitles,
   type AdminUser, type NewMember,
 } from '../api/admin';
-import { PERMISSION_MENUS, permissionLabels, roleLabel, togglePermission, type Permission } from '../api/auth';
+import { PERMISSION_MENUS, roleLabel, togglePermission, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
 import { CARE_DEPTS, CARE_ROLES, NO_TITLES, OFFICERS, PRESIDENT, parseTitles, titleLabels, type Titles } from '../lib/titles';
@@ -207,13 +207,10 @@ export default function AdminPage() {
               <div key={u.id} className="admin-row">
                 <div className="admin-main">
                   <span className="admin-name">{u.name}</span>
+                  {u.role === 'ADMIN' && <span className="badge role-admin">{roleLabel(u.role)}</span>}
                   {titleLabels(u.titles).map(o => <span key={o} className="badge office-badge">{o}</span>)}
                   {u.mustChangePassword && <span className="badge admin-status">비밀번호 변경 전</span>}
                   {u.locked && <span className="badge admin-status admin-status-revoked">잠김</span>}
-                </div>
-                <div className="admin-meta">
-                  {u.role === 'ADMIN' ? <span className="badge role-admin">{roleLabel(u.role)}</span>
-                    : <span className="perm-summary">{permissionLabels(u.permissions).join(' · ') || '권한 없음'}</span>}
                 </div>
                 <div className="admin-actions">
                   {u.role !== 'ADMIN' && <button type="button" className="btn btn-sm btn-secondary" aria-label={`${u.name} 권한`} onClick={() => setPermittingId(u.id)}>권한</button>}
