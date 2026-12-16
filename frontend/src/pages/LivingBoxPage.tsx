@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { can } from '../api/auth';
 import { getErrorMessage } from '../api/client';
-import {
-  addToBuy, adjustLivingItem, buyLivingItem, deleteLivingItem, getLivingItems, saveLivingItem, type LivingItem,
-} from '../api/living';
+import { deleteLivingItem, getLivingItems, saveLivingItem, setNeedBuy, type LivingItem } from '../api/living';
 import Icon from '../components/Icons';
 import Modal from '../components/Modal';
 import { useAuth } from '../contexts/auth';
@@ -16,14 +14,10 @@ function useLivingMutation<T>(fn: (v: T) => Promise<void>) {
   return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: ['living'] }) });
 }
 
-const toQty = (text: string) => Math.min(9999, Math.max(0, Math.floor(Number(text) || 0)));
-
 function ItemForm({ item, onClose }: { item: LivingItem | null; onClose: () => void }) {
   const dialog = useDialog();
   const [name, setName] = useState(item?.name ?? '');
-  const [unit, setUnit] = useState(item?.unit ?? '개');
-  const [qty, setQty] = useState(String(item?.qty ?? 0));
-  const [buy, setBuy] = useState(String(item?.buy_qty ?? 0));
+  const [needBuy, setNeed] = useState(item?.need_buy ?? false);
   const [note, setNote] = useState(item?.note ?? '');
   const save = useLivingMutation(saveLivingItem);
   const remove = useLivingMutation(deleteLivingItem);
@@ -39,28 +33,16 @@ function ItemForm({ item, onClose }: { item: LivingItem | null; onClose: () => v
   return (
     <form className="auth-form-stack" onSubmit={e => {
       e.preventDefault();
-      save.mutate({ id: item?.id ?? null, input: { name, unit, qty: toQty(qty), buy_qty: toQty(buy), note } }, { onSuccess: onClose });
+      save.mutate({ id: item?.id ?? null, input: { name, need_buy: needBuy, note } }, { onSuccess: onClose });
     }}>
       {error && <div className="alert alert-error" role="alert">{getErrorMessage(error)}</div>}
-      <div className="living-form-name">
-        <div className="form-group">
-          <label htmlFor="l-name">물품 이름</label>
-          <input id="l-name" type="text" value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="종이컵" autoComplete="off" required />
-        </div>
-        <div className="form-group">
-          <label htmlFor="l-unit">단위</label>
-          <input id="l-unit" type="text" value={unit} maxLength={10} onChange={e => setUnit(e.target.value)} placeholder="개" autoComplete="off" />
-        </div>
+      <div className="form-group">
+        <label htmlFor="l-name">물품 이름</label>
+        <input id="l-name" type="text" value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="종이컵" autoComplete="off" required />
       </div>
-      <div className="living-form-qty">
-        <div className="form-group">
-          <label htmlFor="l-qty">지금 있는 수량</label>
-          <input id="l-qty" type="number" inputMode="numeric" min={0} max={9999} value={qty} onChange={e => setQty(e.target.value)} />
-        </div>
-        <div className="form-group">
-          <label htmlFor="l-buy">사야 할 수량</label>
-          <input id="l-buy" type="number" inputMode="numeric" min={0} max={9999} value={buy} onChange={e => setBuy(e.target.value)} />
-        </div>
+      <div className="segment" role="group" aria-label="물품 상태">
+        <button type="button" aria-pressed={!needBuy} onClick={() => setNeed(false)}>지금 있어요</button>
+        <button type="button" aria-pressed={needBuy} onClick={() => setNeed(true)}>사야 해요</button>
       </div>
       <div className="form-group">
         <label htmlFor="l-note">메모 (선택)</label>
@@ -91,14 +73,23 @@ export default function LivingBoxPage() {
   const [editing, setEditing] = useState<LivingItem | 'new' | null>(null);
   // 여러 명이 같이 쓰므로 화면을 열거나 돌아올 때마다 새로 받는다
   const items = useQuery({ queryKey: ['living'], queryFn: getLivingItems, staleTime: 0, refetchOnWindowFocus: true });
-  const adjust = useLivingMutation(adjustLivingItem);
-  const bought = useLivingMutation(buyLivingItem);
-  const toBuy = useLivingMutation(addToBuy);
-  const onError = (e: unknown) => { void dialog.error(e); };
-  const busy = adjust.isPending || bought.isPending || toBuy.isPending;
+  const move = useLivingMutation(setNeedBuy);
 
   const all = items.data ?? [];
-  const buying = all.filter(i => i.buy_qty > 0);
+  const buying = all.filter(i => i.need_buy);
+  const having = all.filter(i => !i.need_buy);
+  const row = (i: LivingItem) => (
+    <div key={i.id} className="living-row">
+      <ItemName item={i} onEdit={canWrite ? () => setEditing(i) : undefined} />
+      {canWrite && (
+        <button type="button" className={`btn living-move ${i.need_buy ? 'btn-primary' : 'btn-secondary'}`} disabled={move.isPending}
+          aria-label={`${i.name} ${i.need_buy ? '샀어요' : '다 썼어요'}`}
+          onClick={() => move.mutate({ id: i.id, needBuy: !i.need_buy }, { onError: e => { void dialog.error(e); } })}>
+          {i.need_buy ? '샀어요' : '다 썼어요'}
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="living-page">
@@ -113,35 +104,17 @@ export default function LivingBoxPage() {
             <h2 className="section-title">사야 할 것 {buying.length > 0 && <span className="count-badge">{buying.length}</span>}</h2>
             <div className="list-card">
               {buying.length === 0 && <div className="list-empty">지금은 살 것이 없어요.</div>}
-              {buying.map(i => (
-                <div key={i.id} className="living-row">
-                  <ItemName item={i} onEdit={canWrite ? () => setEditing(i) : undefined} />
-                  <span className="living-need">{i.buy_qty}{i.unit}</span>
-                  {canWrite && <button type="button" className="btn btn-primary living-bought" disabled={busy} onClick={() => bought.mutate(i.id, { onError })}>샀어요</button>}
-                </div>
-              ))}
+              {buying.map(row)}
             </div>
           </section>
 
           <section className="block">
             <h2 className="section-title">지금 있는 것</h2>
             <div className="list-card">
-              {all.length === 0 && <div className="list-empty">아직 등록한 물품이 없어요.{canWrite && ' 물품 등록을 눌러 시작하세요.'}</div>}
-              {all.map(i => (
-                <div key={i.id} className="living-row">
-                  <ItemName item={i} onEdit={canWrite ? () => setEditing(i) : undefined} />
-                  <div className="living-controls">
-                    {canWrite && i.buy_qty === 0 && (
-                      <button type="button" className="living-cart" disabled={busy} onClick={() => toBuy.mutate(i.id, { onError })} aria-label={`${i.name} 살 것에 담기`}>살 것에 담기</button>
-                    )}
-                    {canWrite && <button type="button" className="living-step" disabled={busy || i.qty === 0} onClick={() => adjust.mutate({ id: i.id, delta: -1 }, { onError })} aria-label={`${i.name} 하나 쓰기`}>−</button>}
-                    <span className={`living-qty ${i.qty === 0 ? 'none' : ''}`} aria-live="polite">{i.qty === 0 ? '없음' : `${i.qty}${i.unit}`}</span>
-                    {canWrite && <button type="button" className="living-step" disabled={busy} onClick={() => adjust.mutate({ id: i.id, delta: 1 }, { onError })} aria-label={`${i.name} 하나 채우기`}>+</button>}
-                  </div>
-                </div>
-              ))}
+              {having.length === 0 && <div className="list-empty">지금 있는 물품이 없어요.</div>}
+              {having.map(row)}
             </div>
-            {canWrite && all.length > 0 && <p className="block-hint">쓰면 −, 채우면 + 를 누르세요. 이름을 누르면 수량과 메모를 고칠 수 있어요.</p>}
+            {canWrite && all.length > 0 && <p className="block-hint">다 쓴 물품은 사야 할 것으로, 산 물품은 지금 있는 것으로 옮겨져요. 이름을 누르면 고칠 수 있어요.</p>}
           </section>
         </>
       )}
