@@ -11,14 +11,15 @@ frontend/              Vite + React 19 → GitHub Pages
   public/bible/        성경 본문(66권 JSON)
   src/api/notices.ts   공지
   src/api/auth.ts      로그인·권한 목록(PERMISSIONS)
-supabase/migrations/   테이블·RLS·함수
+supabase/migrations/   테이블·RLS·함수(기본)
+supabase/apply_20261216.sql  리빙박스·회원관리·기도제목. migrations 다음에 실행
 .github/workflows/pages.yml   main 에 push → 빌드 → 배포
 ```
 
 ## 처음 설정(한 번)
 
 1. supabase.com 에서 **새 프로젝트**를 만든다. 은혜성경 프로젝트와 같이 쓰지 않는다(테이블 이름이 겹친다).
-2. SQL Editor 에 `supabase/migrations/` 의 파일을 이름 순서대로 하나씩 붙여 실행한다.
+2. SQL Editor 에 `supabase/migrations/` 의 파일을 이름 순서대로 하나씩 붙여 실행하고, 마지막에 `supabase/apply_20261216.sql` 을 실행한다.
 3. Authentication → Sign In / Providers → **Allow new user signups 끄기**(권장. 켜져 있어도 DB 트리거가 막는다).
    Email 제공자는 켜 둔다.
 4. GitHub 저장소 → Settings → Secrets and variables → Actions → **Variables**:
