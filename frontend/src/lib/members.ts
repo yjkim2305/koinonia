@@ -1,14 +1,25 @@
 import type { Member } from '../api/members';
 import { CARE_DEPTS } from './titles';
+import { isMonthDay } from './weekly';
 
 const NO_DEPT = '미배정';
 const deptOf = (m: Member) => m.dept ?? NO_DEPT;
 export const digits = (s: string) => s.replace(/\D/g, '');
 
+/** "12/09", "1209", "1980.12.9", "19801209" → 'MM-DD' 또는 'YYYY-MM-DD'. 비었으면 null, 틀리면 undefined. */
+export function parseBirthday(text: string): string | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  const m = /^((?:19|20)\d\d)?(\d\d)(\d\d)$/.exec(t) ?? /^(?:((?:19|20)\d\d)[/.-])?(\d{1,2})[/.-](\d{1,2})$/.exec(t);
+  const md = m && `${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if (!m || !md || !isMonthDay(md)) return undefined;
+  return m[1] ? `${m[1]}-${md}` : md;
+}
+
 /** 다음 생일까지 남은 날. 오늘이면 0. 2월 29일생은 평년에 3월 1일로 센다. */
 export function daysToBirthday(birthday: string, today: string): number {
   const [y, m, d] = today.split('-').map(Number);
-  const [, bm, bd] = birthday.split('-').map(Number);
+  const [bm, bd] = birthday.slice(-5).split('-').map(Number);
   const now = Date.UTC(y, m - 1, d);
   const next = Date.UTC(y, bm - 1, bd);
   return Math.round(((next < now ? Date.UTC(y + 1, bm - 1, bd) : next) - now) / 86400000);

@@ -159,7 +159,7 @@ export default function NoticesPage() {
                   : <div className="notice-body"><strong>{n.title}</strong>{n.body}</div>}
                 {(canWrite || n.weekly) && (
                   <div className="notice-actions">
-                    {n.weekly && <button type="button" className="btn btn-sm btn-secondary" onClick={() => setImageOf(n)}>이미지로 저장</button>}
+                    {n.weekly && <button type="button" className="btn btn-sm btn-secondary" onClick={() => setImageOf(n)}>이미지 공유·저장</button>}
                     {canWrite && (
                       <>
                         <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEditing(n)}>수정</button>
@@ -191,7 +191,7 @@ export default function NoticesPage() {
         <NoticeForm notice={editingNotice} onClose={() => setEditing(null)} />
       </Modal>
       <Modal open={posterOpen && !!week} title="주간 공지" onClose={() => setPosterOpen(false)}>
-        {week && <div className="poster-view"><WeeklyPoster date={week.week_date} weekly={week.weekly} /></div>}
+        {week && <PosterImageDialog view date={week.week_date} weekly={week.weekly} />}
       </Modal>
       <Modal open={!!imageOf} title="공지 이미지" onClose={() => setImageOf(null)}>
         {imageOf?.weekly && imageOf.week_date && <PosterImageDialog date={imageOf.week_date} weekly={imageOf.weekly} />}

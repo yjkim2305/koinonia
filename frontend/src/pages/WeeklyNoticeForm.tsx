@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getPreviousWeekly, getRoster, saveNotice, type Notice, type PreviousWeekly } from '../api/notices';
+import { getMemberBirthdays, getPreviousWeekly, getRoster, saveNotice, type Notice, type PreviousWeekly } from '../api/notices';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
 import RosterForm from '../components/RosterForm';
 import WeeklyPoster from '../components/WeeklyPoster';
 import {
-  BREAD_ORDER, buildWeekly, cleanEvents, daysBetween, formatBirthdays, nextIn, parseBirthdays, shiftEvents, splitNames,
+  BREAD_ORDER, buildWeekly, cleanEvents, daysBetween, formatBirthdays, mergeBirthdays, nextIn, parseBirthdays, shiftEvents, splitNames,
   sundayOf, upcomingSunday, weeklyTitle, type Roster, type Weekly, type WeeklyEvent, labeledMembers,
 } from '../lib/weekly';
 
@@ -110,7 +110,7 @@ function Editor({ notice, date, initial, previous, roster, onDate, onClose }: {
 
       <section className="form-card weekly-section">
         <div className="section-title">당번 · 생일자</div>
-        {!notice && <p className="muted weekly-hint">지난 공지 다음 순서로 채웠어요. 다르면 고쳐 주세요. 비우면 포스터에서 빠져요.</p>}
+        {!notice && <p className="muted weekly-hint">당번은 지난 공지 다음 순서로, 생일자는 주일 날짜에 맞춰 채웠어요. 다르면 고쳐 주세요. 비우면 포스터에서 빠져요.</p>}
         <div className="weekly-grid">
           <div className="form-group">
             <label htmlFor="w-team">다음 식조</label>
@@ -177,9 +177,13 @@ export default function WeeklyNoticeForm({ notice, onClose }: { notice: Notice |
   // 날짜를 바꿔도 이미 적은 행사는 같은 요일로 옮겨 남긴다.
   const [draft, setDraft] = useState<EventLists | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
-  const roster = useQuery({ queryKey: ['roster'], queryFn: getRoster, gcTime: 0 }) // 식조장도 편성을 바꾸므로 열 때마다 새로 받는다;
+  const roster = useQuery({ queryKey: ['roster'], queryFn: getRoster, gcTime: 0 }); // 식조장도 편성을 바꾸므로 열 때마다 새로 받는다
+  const birthdays = useQuery({ queryKey: ['member-birthdays'], queryFn: getMemberBirthdays, gcTime: 0, enabled: !notice });
   const previous = useQuery({ queryKey: ['previous-weekly', date], queryFn: () => getPreviousWeekly(date) });
   const failed = roster.error ?? previous.error;
+
+  // 회원관리 생일을 못 받아도 공지는 쓸 수 있게 명단의 생일만으로 채운다
+  const loading = !roster.data || previous.data === undefined || (!notice && birthdays.isPending);
 
   const changeDate = (next: string, current: EventLists) => {
     const days = daysBetween(date, next);
@@ -199,13 +203,16 @@ export default function WeeklyNoticeForm({ notice, onClose }: { notice: Notice |
           <button type="button" className="btn btn-secondary" onClick={onClose}>돌아가기</button>
         </>
       )}
-      {!failed && (!roster.data || previous.data === undefined) && <div className="muted">불러오는 중...</div>}
-      {!failed && roster.data && previous.data !== undefined && (
+      {birthdays.isError && <div className="alert alert-error" role="alert">회원관리의 생일을 불러오지 못해 명단 관리에 적은 생일만 채웠어요.</div>}
+      {!failed && loading && <div className="muted">불러오는 중...</div>}
+      {!failed && !loading && roster.data && previous.data !== undefined && (
         <Editor
           key={date}
           notice={notice}
           date={date}
-          initial={notice?.weekly ?? { ...buildWeekly(date, previous.data?.weekly ?? null, roster.data), ...draft }}
+          initial={notice?.weekly ?? { ...buildWeekly(date, previous.data?.weekly ?? null, {
+            ...roster.data, birthdays: mergeBirthdays(roster.data.birthdays, birthdays.data ?? []),
+          }), ...draft }}
           previous={previous.data}
           roster={roster.data}
           onDate={changeDate}

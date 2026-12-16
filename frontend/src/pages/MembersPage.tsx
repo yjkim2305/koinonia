@@ -8,7 +8,7 @@ import Modal from '../components/Modal';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
 import { useMemberMutation, useMembers } from '../hooks/useMembers';
-import { daysToBirthday, digits, groupByDept, matchMember } from '../lib/members';
+import { daysToBirthday, digits, groupByDept, matchMember, parseBirthday } from '../lib/members';
 import { CARE_DEPTS } from '../lib/titles';
 import { todayIso } from '../lib/weekly';
 
@@ -21,6 +21,8 @@ function MemberForm({ member, onClose }: { member: Member | null; onClose: () =>
     name: member?.name ?? '', dept: member?.dept ?? null, position: member?.position ?? '', birthday: member?.birthday ?? null,
     phone: member?.phone ?? '', address: member?.address ?? '', note: member?.note ?? '',
   });
+  const [birthday, setBirthday] = useState(member?.birthday?.replaceAll('-', '.') ?? '');
+  const [badBirthday, setBadBirthday] = useState(false);
   const save = useMemberMutation(saveMember);
   const remove = useMemberMutation(deleteMember);
   const error = save.error ?? remove.error;
@@ -36,7 +38,9 @@ function MemberForm({ member, onClose }: { member: Member | null; onClose: () =>
   return (
     <form className="auth-form-stack" onSubmit={e => {
       e.preventDefault();
-      save.mutate({ id: member?.id ?? null, input: v }, { onSuccess: onClose });
+      const parsed = parseBirthday(birthday);
+      setBadBirthday(parsed === undefined);
+      if (parsed !== undefined) save.mutate({ id: member?.id ?? null, input: { ...v, birthday: parsed } }, { onSuccess: onClose });
     }}>
       {error && <div className="alert alert-error" role="alert">{getErrorMessage(error)}</div>}
       {linked ? <p className="form-hint muted">이름·부·직분은 관리 화면에서 바꿔요.</p> : (
@@ -66,7 +70,8 @@ function MemberForm({ member, onClose }: { member: Member | null; onClose: () =>
       </div>
       <div className="form-group">
         <label htmlFor="m-birthday">생일</label>
-        <input id="m-birthday" type="date" min="1900-01-01" max={todayIso()} value={v.birthday ?? ''} onChange={e => setV({ ...v, birthday: e.target.value || null })} />
+        <input id="m-birthday" type="text" value={birthday} maxLength={10} onChange={e => setBirthday(e.target.value)} placeholder="12.09" autoComplete="off" aria-invalid={badBirthday} />
+        {badBirthday && <span className="field-error" role="alert">생일을 12.09 또는 1980.12.09 처럼 써 주세요.</span>}
       </div>
       <div className="form-group">
         <label htmlFor="m-address">주소</label>
@@ -123,7 +128,7 @@ function MemberItem({ member: m, today, open, onToggle, onEdit }: {
   );
 }
 
-/** 회원관리: 부별 연락처. 관리자, 회장, 1·2·3부 부장만 보고 쓴다(DB 의 RLS 가 다시 막는다). */
+/** 회원관리: 부별 연락처. 관리자, 회장, 1·2·3부 부장, 체크한 회원만 보고 쓴다(DB 의 RLS 가 다시 막는다). */
 export default function MembersPage() {
   const { user } = useAuth();
   const allowed = canMembers(user);

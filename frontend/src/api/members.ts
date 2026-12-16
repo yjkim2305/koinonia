@@ -8,7 +8,7 @@ export interface Member {
   name: string;
   dept: string | null;
   position: string;
-  birthday: string | null; // yyyy-mm-dd
+  birthday: string | null; // 'MM-DD' 또는 'YYYY-MM-DD'
   phone: string;
   address: string;
   note: string;

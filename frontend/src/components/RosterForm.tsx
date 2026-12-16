@@ -40,7 +40,7 @@ export default function RosterForm({ roster, onClose }: { roster: Roster; onClos
         <textarea id="r-box" className="member-input" rows={3} value={box} onChange={e => setBox(e.target.value)} />
       </div>
       <div className="form-group">
-        <label htmlFor="r-bd">생일 (한 줄에 한 명)</label>
+        <label htmlFor="r-bd">생일 (한 줄에 한 명. 회원관리에 생일이 있는 회원은 안 적어도 돼요)</label>
         <textarea id="r-bd" className="member-input" rows={8} value={birthdays} onChange={e => setBirthdays(e.target.value)} placeholder="김철수 12/09" />
       </div>
       <div className="modal-actions">

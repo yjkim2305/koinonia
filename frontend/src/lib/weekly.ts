@@ -80,6 +80,13 @@ export function birthdaysInWeek(all: Birthday[], sunday: string): Birthday[] {
     .flatMap(md => all.filter(b => b.date === md));
 }
 
+/** 명단과 회원관리의 생일을 합친다. 같은 사람이 둘 다 있으면 회원관리 것을 쓴다. */
+export function mergeBirthdays(roster: Birthday[], members: Birthday[]): Birthday[] {
+  const key = (b: Birthday) => b.name.replace(/\s/g, '');
+  const known = new Set(members.map(key));
+  return [...roster.filter(b => !known.has(key(b))), ...members];
+}
+
 /** 화면에 보일 조원 이름. 식조장에는 "(식조장)"을 붙인다. */
 export const labeledMembers = (t: MealTeam | undefined): string[] =>
   t?.members.map(m => m === t.leader ? `${m}(식조장)` : m) ?? [];
@@ -123,7 +130,7 @@ export function cleanEvents(events: WeeklyEvent[]): WeeklyEvent[] {
 export const splitNames = (text: string) => text.split(/[,·\n]/).map(s => s.trim()).filter(Boolean);
 
 /** 윤년(2000)으로 검사해야 2월 29일도 통과한다. */
-function isMonthDay(md: string): boolean {
+export function isMonthDay(md: string): boolean {
   const d = toUtc(`2000-${md}`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(5, 10) === md;
 }

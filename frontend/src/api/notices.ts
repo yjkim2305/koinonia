@@ -1,6 +1,6 @@
 import { ApiError, fromPostgrestError } from './client';
 import { supabase } from '../lib/supabase';
-import { EMPTY_ROSTER, sundayOf, todayIso, type Roster, type Weekly } from '../lib/weekly';
+import { EMPTY_ROSTER, sundayOf, todayIso, type Roster, type Weekly, type Birthday } from '../lib/weekly';
 
 export interface Notice {
   id: number;
@@ -74,6 +74,13 @@ export async function getRoster(): Promise<Roster> {
   const { data, error } = await supabase.from('rosters').select('data').single<{ data: Partial<Roster> }>();
   if (error) throw fromPostgrestError(error);
   return { ...EMPTY_ROSTER, ...data.data };
+}
+
+/** 회원관리에 적힌 생일(이름과 월/일만). 공지 쓰기 권한이 없으면 빈 목록. */
+export async function getMemberBirthdays(): Promise<Birthday[]> {
+  const { data, error } = await supabase.rpc('member_birthdays');
+  if (error) throw fromPostgrestError(error);
+  return data as Birthday[];
 }
 
 export async function saveRoster(roster: Roster): Promise<void> {

@@ -53,8 +53,10 @@ function loadFontCss(): Promise<string> {
  */
 function addWidthSlack(node: HTMLElement): void {
   const items = node.querySelectorAll<HTMLElement>('.org, .t, .meta, .mi, .mi > span, .n, .k, .tk, .nm, .dt, .bh > span, .hb, .foot > span, .tag');
+  // 모달이 커지며 열리는 중에 재면 폭이 줄어 나온다 → 실제 배율로 되돌린다
+  const scale = node.getBoundingClientRect().width / node.offsetWidth || 1;
   for (const el of [...items].reverse()) {
-    el.style.width = `${Math.ceil(el.getBoundingClientRect().width) + 1}px`;
+    el.style.width = `${Math.ceil(el.getBoundingClientRect().width / scale) + 1}px`;
     el.style.maxWidth = '100%';
   }
 }
