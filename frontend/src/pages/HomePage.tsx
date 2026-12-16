@@ -17,7 +17,7 @@ import { mealLeaderOf, shortDate, todayIso, WEEKDAYS, weekday } from '../lib/wee
 const SOON_ICONS: Partial<Record<Permission, IconName>> = { MEETING: 'chat' };
 
 /** 내 기관회비. 이번 회기에 작정한 사람에게만 보인다. 계정과 회원 명단은 이름이 같다(DB 가 맞춘다). */
-function MyDues({ name, more }: { name: string; more: boolean }) {
+function MyDues({ name }: { name: string }) {
   const term = termOf(todayIso());
   const board = useQuery({ queryKey: ['dues', term], queryFn: () => getDuesBoard(term) });
   const me = board.data?.members.find(m => m.name.toLowerCase() === name.toLowerCase());
@@ -25,10 +25,7 @@ function MyDues({ name, more }: { name: string; more: boolean }) {
   const { month, due } = termProgress(term);
   return (
     <section className="block">
-      <div className="block-head">
-        <h2 className="section-title">내 기관회비</h2>
-        {more && <Link to="/dues" className="block-more">더보기<Icon name="chevron" size={14} /></Link>}
-      </div>
+      <h2 className="section-title">내 기관회비</h2>
       <div className="list-card">
         <MemberCard d={memberDues(me, board.data.deposits, due)} month={month} due={due} />
         {OFFERINGS.map(({ kind, label }) => {
@@ -109,7 +106,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {user && <MyDues name={user.name} more={canDues(user)} />}
+      {user && <MyDues name={user.name} />}
 
       {canNotices && (
         <>
