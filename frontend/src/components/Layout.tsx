@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getReadingProgress } from '../api/bible';
 import { useAuth } from '../contexts/auth';
 import { useCanMeals } from '../hooks/useMyInfo';
-import { canAdmin, canViewNotices } from '../api/auth';
+import { can, canAdmin, canViewNotices } from '../api/auth';
 import { positionLabels } from '../lib/titles';
 import { applyTheme, isDarkNow, loadTheme, saveTheme, type ThemeChoice } from '../utils/theme';
 import { loadSidebarCollapsed, saveSidebarCollapsed } from '../utils/sidebar';
@@ -48,7 +48,7 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState<boolean>(loadSidebarCollapsed);
   const [menuOpen, setMenuOpen] = useState(false);
   const canMeals = useCanMeals();
-  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals'];
+  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living'];
   const items = [...baseItems.filter(i => !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
   const current = [...baseItems, adminItem].find(i => isItemActive(i.path, pathname));
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다

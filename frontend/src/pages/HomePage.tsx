@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
+import { can, canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { getMealBoard } from '../api/meals';
 import { getCurrentWeekly, getRecentNotices } from '../api/notices';
@@ -37,7 +37,7 @@ export default function HomePage() {
   const shortcuts: { path: string; label: string; icon: IconName }[] = [
     ...(canNotices ? [{ path: '/notices', label: '공지', icon: 'megaphone' as const }] : []),
     ...(canMeals ? [{ path: '/meals', label: '식조', icon: 'meal' as const }] : []),
-    { path: '/livingbox', label: '리빙박스', icon: 'box' },
+    ...(can(user, 'LIVING_BOX') ? [{ path: '/livingbox', label: '리빙박스', icon: 'box' as const }] : []),
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];

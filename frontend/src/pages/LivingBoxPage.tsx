@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Navigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { can } from '../api/auth';
 import { getErrorMessage } from '../api/client';
@@ -57,37 +58,39 @@ function ItemForm({ item, onClose }: { item: LivingItem | null; onClose: () => v
   );
 }
 
-/** 물품 이름 칸. 고칠 수 있는 사람에게는 누르면 수정 창이 열리는 버튼이다. */
-function ItemName({ item, onEdit }: { item: LivingItem; onEdit?: () => void }) {
-  const text = <><span className="living-name">{item.name}</span>{item.note && <span className="living-note">{item.note}</span>}</>;
-  return onEdit
-    ? <button type="button" className="living-main" onClick={onEdit} aria-label={`${item.name} 수정`}>{text}</button>
-    : <div className="living-main">{text}</div>;
+/** 물품 이름 칸. 누르면 수정 창이 열린다. */
+function ItemName({ item, onEdit }: { item: LivingItem; onEdit: () => void }) {
+  return (
+    <button type="button" className="living-main" onClick={onEdit} aria-label={`${item.name} 수정`}>
+      <span className="living-name">{item.name}</span>
+      {item.note && <span className="living-note">{item.note}</span>}
+    </button>
+  );
 }
 
-/** 리빙박스: 사야 할 것과 지금 있는 것. 보기는 모두, 쓰기는 리빙박스 권한만(DB 의 RLS 가 다시 막는다). */
+/** 리빙박스: 사야 할 것과 지금 있는 것. 리빙박스 권한이 있는 사람만 보고 쓴다(DB 의 RLS 가 다시 막는다). */
 export default function LivingBoxPage() {
   const { user } = useAuth();
   const dialog = useDialog();
-  const canWrite = can(user, 'LIVING_BOX');
+  const allowed = can(user, 'LIVING_BOX');
   const [editing, setEditing] = useState<LivingItem | 'new' | null>(null);
   // 여러 명이 같이 쓰므로 화면을 열거나 돌아올 때마다 새로 받는다
-  const items = useQuery({ queryKey: ['living'], queryFn: getLivingItems, staleTime: 0, refetchOnWindowFocus: true });
+  const items = useQuery({ queryKey: ['living'], queryFn: getLivingItems, staleTime: 0, refetchOnWindowFocus: true, enabled: allowed });
   const move = useLivingMutation(setNeedBuy);
+
+  if (!allowed) return <Navigate to="/" replace />;
 
   const all = items.data ?? [];
   const buying = all.filter(i => i.need_buy);
   const having = all.filter(i => !i.need_buy);
   const row = (i: LivingItem) => (
     <div key={i.id} className="living-row">
-      <ItemName item={i} onEdit={canWrite ? () => setEditing(i) : undefined} />
-      {canWrite && (
-        <button type="button" className={`btn living-move ${i.need_buy ? 'btn-primary' : 'btn-secondary'}`} disabled={move.isPending}
-          aria-label={`${i.name} ${i.need_buy ? '샀어요' : '다 썼어요'}`}
-          onClick={() => move.mutate({ id: i.id, needBuy: !i.need_buy }, { onError: e => { void dialog.error(e); } })}>
-          {i.need_buy ? '샀어요' : '다 썼어요'}
-        </button>
-      )}
+      <ItemName item={i} onEdit={() => setEditing(i)} />
+      <button type="button" className={`btn living-move ${i.need_buy ? 'btn-primary' : 'btn-secondary'}`} disabled={move.isPending}
+        aria-label={`${i.name} ${i.need_buy ? '샀어요' : '다 썼어요'}`}
+        onClick={() => move.mutate({ id: i.id, needBuy: !i.need_buy }, { onError: e => { void dialog.error(e); } })}>
+        {i.need_buy ? '샀어요' : '다 썼어요'}
+      </button>
     </div>
   );
 
@@ -114,12 +117,12 @@ export default function LivingBoxPage() {
               {having.length === 0 && <div className="list-empty">지금 있는 물품이 없어요.</div>}
               {having.map(row)}
             </div>
-            {canWrite && all.length > 0 && <p className="block-hint">다 쓴 물품은 사야 할 것으로, 산 물품은 지금 있는 것으로 옮겨져요. 이름을 누르면 고칠 수 있어요.</p>}
+            {all.length > 0 && <p className="block-hint">다 쓴 물품은 사야 할 것으로, 산 물품은 지금 있는 것으로 옮겨져요. 이름을 누르면 고칠 수 있어요.</p>}
           </section>
         </>
       )}
 
-      {canWrite && <button type="button" className="fab" onClick={() => setEditing('new')}><Icon name="pencil" size={18} />물품 등록</button>}
+      <button type="button" className="fab" onClick={() => setEditing('new')}><Icon name="pencil" size={18} />물품 등록</button>
 
       <Modal open={editing !== null} title={editing === 'new' ? '물품 등록' : '물품 수정'} onClose={() => setEditing(null)}>
         <ItemForm item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />
