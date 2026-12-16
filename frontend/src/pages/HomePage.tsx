@@ -59,6 +59,7 @@ function MySpecial({ name }: { name: string }) {
 /** 홈: 내 요약, 업무 바로가기, 최근 공지, 이번 주 섬김. */
 export default function HomePage() {
   const { user } = useAuth();
+  const titles = [...(user?.role === 'ADMIN' ? [roleLabel(user.role)] : []), ...titleLabels(user?.titles)];
   const canNotices = can(user, 'NOTICE_VIEW');
   const canMeals = can(user, 'MEAL_VIEW');
   const info = useMyInfo();
@@ -102,7 +103,7 @@ export default function HomePage() {
       <section className="home-top">
         <div>
           <h1>{user?.name} 님, 안녕하세요</h1>
-          <p>{[roleLabel(user?.role), ...titleLabels(user?.titles)].join(' · ')}</p>
+          {titles.length > 0 && <p>{titles.join(' · ')}</p>}
         </div>
         <Link to="/account" className="home-account">내 정보</Link>
       </section>
