@@ -1,9 +1,11 @@
-import type { Member } from '../api/members';
+import type { Member, Prayer } from '../api/members';
 import { CARE_DEPTS, PRESIDENT } from './titles';
 import { isMonthDay } from './weekly';
 
 export const NO_DEPT = '미배정';
-const deptOf = (m: Member) => m.dept ?? NO_DEPT;
+/** 회원관리와 기도제목이 같이 쓰는 부분 */
+type Listed = Pick<Member, 'dept' | 'position'>;
+const deptOf = (m: Listed) => m.dept ?? NO_DEPT;
 export const digits = (s: string) => s.replace(/\D/g, '');
 
 /** "12/09", "1209", "1980.12.9", "19801209" → 'MM-DD' 또는 'YYYY-MM-DD'. 비었으면 null, 틀리면 undefined. */
@@ -34,8 +36,8 @@ export function matchMember(m: Member, query: string): boolean {
 }
 
 /** 직분은 "총무, 부장" 처럼 여러 개일 수 있다. '섬김부장'·'부회장'은 다른 직분이므로 낱말이 똑같을 때만 센다. */
-const hasTitle = (m: Member, title: string) => m.position.split(/[,\s]+/).includes(title);
-const rank = (m: Member) => (hasTitle(m, '부장') ? 0 : hasTitle(m, '차장') ? 1 : 2);
+const hasTitle = (m: Listed, title: string) => m.position.split(/[,\s]+/).includes(title);
+const rank = (m: Listed) => (hasTitle(m, '부장') ? 0 : hasTitle(m, '차장') ? 1 : 2);
 
 /** 부장·차장은 부가 권한과 이어져 있어 관리 화면에서만 바꾼다(DB 도 막는다). */
 export const isDeptLocked = (m: Member) => !!m.profile_id && rank(m) < 2;
@@ -43,8 +45,8 @@ export const isDeptLocked = (m: Member) => !!m.profile_id && rank(m) < 2;
 export const ALL_DEPTS = '전체';
 
 /** 회장, 1부·2부·3부, 미배정 순서로 묶고 부 안에서는 부장, 차장, 나머지(받은 순서) 순. 부를 고르면 그 부만. 빈 묶음은 뺀다. */
-export function groupByDept(members: Member[], dept: string) {
-  const president = (m: Member) => dept === ALL_DEPTS && hasTitle(m, PRESIDENT);
+export function groupByDept<T extends Listed>(members: T[], dept: string) {
+  const president = (m: T) => dept === ALL_DEPTS && hasTitle(m, PRESIDENT);
   return [
     { name: PRESIDENT, members: members.filter(president) },
     ...[...CARE_DEPTS, NO_DEPT].filter(name => dept === ALL_DEPTS || dept === name).map(name => ({
@@ -54,5 +56,5 @@ export function groupByDept(members: Member[], dept: string) {
 }
 
 /** 카톡에 붙여 넣을 부별 기도제목. 적은 사람만 넣는다. */
-export const prayersText = (dept: string, members: Member[]) =>
+export const prayersText = (dept: string, members: Prayer[]) =>
   [`🙏 ${dept} 기도제목`, ...members.filter(m => m.prayer).map(m => `▪ ${m.name}\n${m.prayer}`)].join('\n\n');

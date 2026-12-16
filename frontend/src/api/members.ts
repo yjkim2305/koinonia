@@ -12,10 +12,11 @@ export interface Member {
   phone: string;
   address: string;
   note: string;
-  prayer: string;
   updated_by: string;
   updated_at: string;
 }
+/** 기도제목 화면이 받는 것. 연락처는 들어 있지 않다. */
+export type Prayer = Pick<Member, 'id' | 'name' | 'dept' | 'position'> & { prayer: string };
 export type MemberInput = Pick<Member, 'name' | 'dept' | 'position' | 'birthday' | 'phone' | 'address' | 'note'>;
 
 /** RLS 에 막히거나 이미 지워졌으면 오류 없이 0행이 바뀐다 → 실패로 알린다. */
@@ -24,7 +25,7 @@ function requireRow(rows: unknown[] | null): void {
 }
 
 export async function getMembers(): Promise<Member[]> {
-  const { data, error } = await supabase.from('members').select('*').order('name').returns<Member[]>();
+  const { data, error } = await supabase.from('members').select('id, profile_id, name, dept, position, birthday, phone, address, note, updated_by, updated_at').order('name').returns<Member[]>();
   if (error) throw fromPostgrestError(error);
   return data;
 }
@@ -49,10 +50,16 @@ export async function saveDept({ id, dept }: { id: number; dept: string | null }
   requireRow(data);
 }
 
-export async function savePrayer({ id, prayer }: { id: number; prayer: string }): Promise<void> {
-  const { data, error } = await supabase.from('members').update({ prayer: prayer.trim() }).eq('id', id).select('id');
+/** 기도제목은 권한이 따로라 테이블이 아니라 함수로만 읽고 쓴다. */
+export async function getPrayers(): Promise<Prayer[]> {
+  const { data, error } = await supabase.rpc('prayer_list');
   if (error) throw fromPostgrestError(error);
-  requireRow(data);
+  return data as Prayer[];
+}
+
+export async function savePrayer({ id, prayer }: { id: number; prayer: string }): Promise<void> {
+  const { error } = await supabase.rpc('prayer_save', { p_id: id, p_prayer: prayer });
+  if (error) throw fromPostgrestError(error);
 }
 
 export async function deleteMember(id: number): Promise<void> {

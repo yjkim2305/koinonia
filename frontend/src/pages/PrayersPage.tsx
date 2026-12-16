@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
-import { canMembers } from '../api/auth';
+import { canPrayers } from '../api/auth';
 import { getErrorMessage } from '../api/client';
-import { savePrayer, type Member } from '../api/members';
+import { savePrayer, type Prayer } from '../api/members';
 import Modal from '../components/Modal';
 import { useAuth } from '../contexts/auth';
-import { useMemberMutation, useMembers } from '../hooks/useMembers';
+import { useMemberMutation, usePrayers } from '../hooks/useMembers';
 import { ALL_DEPTS, groupByDept, prayersText } from '../lib/members';
 import { CARE_DEPTS } from '../lib/titles';
 import { copyText } from '../utils/share';
-
 
 function CopyButton({ text }: { text: string }) {
   const [result, setResult] = useState<string | null>(null);
@@ -20,7 +19,7 @@ function CopyButton({ text }: { text: string }) {
   return <button type="button" className="prayer-copy" onClick={() => void copy()}>{result ?? '복사'}</button>;
 }
 
-function PrayerForm({ member, onClose }: { member: Member; onClose: () => void }) {
+function PrayerForm({ member, onClose }: { member: Prayer; onClose: () => void }) {
   const [prayer, setPrayer] = useState(member.prayer);
   const save = useMemberMutation(savePrayer);
   return (
@@ -37,13 +36,13 @@ function PrayerForm({ member, onClose }: { member: Member; onClose: () => void }
   );
 }
 
-/** 기도제목: 부별로 모아 보고, 누르면 고친다. 볼 수 있는 사람은 회원관리와 같다(DB 의 RLS 가 다시 막는다). */
+/** 기도제목: 부별로 모아 보고, 누르면 고친다. 관리자, 회장, 1·2·3부 부장, 따로 체크한 회원만 쓴다(DB 함수가 다시 막는다). */
 export default function PrayersPage() {
   const { user } = useAuth();
-  const allowed = canMembers(user);
+  const allowed = canPrayers(user);
   const [dept, setDept] = useState(ALL_DEPTS);
-  const [editing, setEditing] = useState<Member | null>(null);
-  const members = useMembers(allowed);
+  const [editing, setEditing] = useState<Prayer | null>(null);
+  const members = usePrayers(allowed);
 
   if (!allowed) return <Navigate to="/" replace />;
 

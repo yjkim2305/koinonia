@@ -12,7 +12,8 @@ export const PERMISSIONS = [
   { key: 'MEAL', label: '식조 관리', ready: true }, // 모든 조. 식조장은 이 권한 없이 자기 조를 관리한다
   { key: 'ACCOUNTING', label: '회계', ready: false },
   { key: 'LIVING_BOX', label: '리빙박스 관리', ready: true }, // 물품 보기·등록·살 것. 없으면 메뉴도 안 보인다
-  { key: 'MEMBER', label: '회원관리·기도제목', ready: true }, // 회장과 부장은 체크 없이도 쓴다(canMembers)
+  { key: 'MEMBER', label: '회원관리', ready: true }, // 회장과 부장은 체크 없이도 쓴다(canMembers)
+  { key: 'PRAYER', label: '기도제목', ready: true }, // 위와 같다(canPrayers)
   { key: 'MEETING', label: '모임', ready: false },
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number]['key'];
@@ -25,9 +26,11 @@ export function can(user: UserResponse | null, permission: Permission): boolean 
 /** 관리 메뉴: 관리자 계정과 회장. DB 의 private.is_admin() 과 같다. */
 export const canAdmin = (user: UserResponse | null) => user?.role === 'ADMIN' || user?.titles.officer === PRESIDENT;
 
-/** 회원관리·기도제목: 관리자, 회장, 1·2·3부 부장과 따로 체크한 회원. DB 의 private.can_members() 와 같다. */
-export const canMembers = (user: UserResponse | null) =>
-  canAdmin(user) || can(user, 'MEMBER') || (user?.titles.careRole === '부장' && !!user.titles.careDept);
+const isDeptHead = (user: UserResponse | null) => user?.titles.careRole === '부장' && !!user.titles.careDept;
+
+/** 관리자, 회장, 1·2·3부 부장과 따로 체크한 회원. DB 의 private.can_members()·can_prayers() 와 같다. */
+export const canMembers = (user: UserResponse | null) => canAdmin(user) || isDeptHead(user) || can(user, 'MEMBER');
+export const canPrayers = (user: UserResponse | null) => canAdmin(user) || isDeptHead(user) || can(user, 'PRAYER');
 
 /** 쓰기 권한이 있으면 볼 수도 있다. */
 export const canViewNotices = (user: UserResponse | null) => can(user, 'NOTICE_VIEW') || can(user, 'NOTICE');
