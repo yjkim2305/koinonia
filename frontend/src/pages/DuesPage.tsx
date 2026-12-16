@@ -19,7 +19,7 @@ import {
 } from '../lib/dues';
 import { shortDate, todayIso } from '../lib/weekly';
 
-const RECENT = 10; // 내역은 처음에 이만큼만 보인다
+const RECENT = 5; // 내역은 처음에 이만큼만 보인다
 
 /** 예산 대비 걷은 회비, 감사예물, 통장 잔액. 예산은 회비만 잡는다. */
 function Summary({ board }: { board: DuesBoard }) {
@@ -335,12 +335,12 @@ export default function DuesPage() {
       {b && (
         <div key={term}>
           <Summary board={b} />
+          <EntryList title="입금 내역" entries={b.deposits} members={b.members} deposits={b.deposits} term={term} canEdit={b.canEdit} />
+          <EntryList title="연합회 송금 내역" entries={b.transfers} term={term} canEdit={b.canEdit} />
           <AccountCard account={b.account} canEdit={b.canEdit} getNumber={getDuesAccountNumber} saveAccount={saveDuesAccount} />
           <MonthlyChart deposits={ofKind(b.deposits, 'DUES')} month={month} />
           <MemberList board={b} term={term} />
           <OfferingList board={b} />
-          <EntryList title="입금 내역" entries={b.deposits} members={b.members} deposits={b.deposits} term={term} canEdit={b.canEdit} />
-          <EntryList title="연합회 송금 내역" entries={b.transfers} term={term} canEdit={b.canEdit} />
         </div>
       )}
     </div>
