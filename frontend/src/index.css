@@ -3475,20 +3475,19 @@ button.dish-row:hover { background: var(--cream-50); }
 
 /* ── 회원관리·기도제목 ── */
 .members-page { max-width: 820px; padding-bottom: 64px; }
-.members-page .segment { margin-top: 12px; }
+.members-page > .segment { margin-top: 12px; }
 .contact-count { font-size: 13px; font-weight: 500; color: var(--ink-500); }
 .contact-item.open { background: var(--cream-50); }
 .contact-row { display: flex; align-items: center; }
-.contact-toggle { flex: 1; min-width: 0; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 0 8px 16px; border: 0; background: transparent; color: inherit; text-align: left; }
+.contact-toggle { flex: 1; min-width: 0; min-height: 56px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 12px 0 12px 16px; border: 0; background: transparent; color: inherit; text-align: left; }
+.contact-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.contact-line { overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; color: var(--ink-700); }
+.contact-note { color: var(--ink-500); }
 .contact-name { font-size: 16px; font-weight: 600; color: var(--ink-900); }
 .contact-position { font-size: 13px; color: var(--ink-500); }
 .contact-birthday { padding: 0 8px; border-radius: 4px; background: var(--dday-bg); color: var(--dday-fg); font-size: 12px; font-weight: 700; line-height: 20px; }
 .contact-call { flex: none; display: grid; place-items: center; width: 56px; height: 56px; color: var(--brand-400); }
 .contact-detail { padding: 0 16px 16px; }
-.contact-detail dl { margin: 0; }
-.contact-detail dl > div { display: flex; gap: 12px; padding: 5px 0; font-size: 15px; line-height: 1.5; }
-.contact-detail dt { flex: none; width: 60px; color: var(--ink-500); font-size: 13px; line-height: 23px; }
-.contact-detail dd { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--ink-900); }
 .contact-actions { display: flex; gap: 8px; margin-top: 12px; }
 .contact-actions > .btn { flex: 1; min-height: 44px; }
 .contact-form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

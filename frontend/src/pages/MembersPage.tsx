@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { canMembers } from '../api/auth';
 import { getErrorMessage } from '../api/client';
-import { deleteMember, saveMember, type Member, type MemberInput } from '../api/members';
+import { deleteMember, saveDept, saveMember, type Member, type MemberInput } from '../api/members';
 import Icon from '../components/Icons';
 import Modal from '../components/Modal';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
 import { useMemberMutation, useMembers } from '../hooks/useMembers';
-import { ALL_DEPTS, daysToBirthday, digits, groupByDept, matchMember, parseBirthday } from '../lib/members';
+import { ALL_DEPTS, daysToBirthday, digits, groupByDept, isDeptLocked, matchMember, NO_DEPT, parseBirthday } from '../lib/members';
 import { CARE_DEPTS } from '../lib/titles';
 import { todayIso } from '../lib/weekly';
 
@@ -42,7 +42,7 @@ function MemberForm({ member, onClose }: { member: Member | null; onClose: () =>
       if (parsed !== undefined) save.mutate({ id: member?.id ?? null, input: { ...v, birthday: parsed } }, { onSuccess: onClose });
     }}>
       {error && <div className="alert alert-error" role="alert">{getErrorMessage(error)}</div>}
-      {linked ? <p className="form-hint muted">이름·부·직분은 관리 화면에서 바꿔요.</p> : (
+      {linked ? <p className="form-hint muted">이름·직분은 관리 화면에서 바꿔요.</p> : (
         <>
           <div className="form-group">
             <label htmlFor="m-name">이름</label>
@@ -89,33 +89,41 @@ function MemberForm({ member, onClose }: { member: Member | null; onClose: () =>
   );
 }
 
-/** 연락처 한 줄. 누르면 그 자리에서 펼쳐지고, 전화는 오른쪽 버튼으로 바로 건다. */
+/** 회원 한 명. 연락처는 늘 보이고, 누르면 부 배정·문자·지도·수정이 펼쳐진다. 전화는 오른쪽 버튼으로 바로 건다. */
 function MemberItem({ member: m, today, open, onToggle, onEdit }: {
   member: Member; today: string; open: boolean; onToggle: () => void; onEdit: () => void;
 }) {
+  const dialog = useDialog();
+  const assign = useMemberMutation(saveDept);
   const tel = digits(m.phone);
   const days = m.birthday ? daysToBirthday(m.birthday, today) : null;
-  const details = [
-    ['전화', m.phone],
-    ['생일', m.birthday?.replaceAll('-', '.')],
-    ['주소', m.address],
-    ['메모', m.note],
-  ].filter(([, value]) => value);
+  const contact = [m.phone, m.birthday && `생일 ${m.birthday.replaceAll('-', '.')}`].filter(Boolean).join(' · ');
 
   return (
     <div className={`contact-item ${open ? 'open' : ''}`}>
       <div className="contact-row">
         <button type="button" className="contact-toggle" aria-expanded={open} onClick={onToggle}>
-          <span className="contact-name">{m.name}</span>
-          {m.position && <span className="contact-position">{m.position}</span>}
-          {days !== null && days <= BIRTHDAY_DAYS && <span className="contact-birthday">{days === 0 ? '오늘 생일' : `생일 D-${days}`}</span>}
+          <span className="contact-head">
+            <span className="contact-name">{m.name}</span>
+            {m.position && <span className="contact-position">{m.position}</span>}
+            {days !== null && days <= BIRTHDAY_DAYS && <span className="contact-birthday">{days === 0 ? '오늘 생일' : `생일 D-${days}`}</span>}
+          </span>
+          {contact && <span className="contact-line">{contact}</span>}
+          {m.address && <span className="contact-line">{m.address}</span>}
+          {m.note && <span className="contact-line contact-note">{m.note}</span>}
         </button>
         {tel && <a className="contact-call" href={`tel:${tel}`} aria-label={`${m.name} 전화 걸기`}><Icon name="phone" /></a>}
       </div>
       {open && (
         <div className="contact-detail">
-          {details.length === 0 && <p className="muted">아직 적은 정보가 없어요.</p>}
-          {details.length > 0 && <dl>{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+          {isDeptLocked(m) ? <p className="form-hint muted">부장·차장의 부는 관리 화면에서 바꿔요.</p> : (
+            <div className="segment" role="group" aria-label={`${m.name} 부 배정`}>
+              {[null, ...CARE_DEPTS].map(d => (
+                <button key={d ?? NO_DEPT} type="button" aria-pressed={m.dept === d} disabled={assign.isPending}
+                  onClick={() => { if (m.dept !== d) assign.mutate({ id: m.id, dept: d }, { onError: e => { void dialog.error(e); } }); }}>{d ?? NO_DEPT}</button>
+              ))}
+            </div>
+          )}
           <div className="contact-actions">
             {tel && <a className="btn btn-secondary" href={`sms:${tel}`}>문자</a>}
             {m.address && <a className="btn btn-secondary" href={`https://map.naver.com/p/search/${encodeURIComponent(m.address)}`} target="_blank" rel="noreferrer">지도</a>}

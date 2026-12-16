@@ -1,7 +1,7 @@
 import { ApiError, fromPostgrestError } from './client';
 import { supabase } from '../lib/supabase';
 
-/** 회원 명단 한 줄. profile_id 가 있으면 계정이 있는 회원이고 이름·부·직분은 관리 화면에서만 바꾼다. */
+/** 회원 명단 한 줄. profile_id 가 있으면 계정이 있는 회원이고 이름·직분은 관리 화면에서만 바꾼다. */
 export interface Member {
   id: number;
   profile_id: string | null;
@@ -38,6 +38,13 @@ export async function saveMember({ id, input }: { id: number | null; input: Memb
   const { data, error } = await (id === null ? table.insert(row) : table.update(row).eq('id', id)).select('id');
   if (error?.code === '23505') throw new ApiError(409, { code: 'DUPLICATE_MEMBER', message: '같은 이름의 회원이 이미 있어요. 동명이인은 김철수B 처럼 구분해 주세요.' });
   if (error?.code === '23514') throw new ApiError(400, { code: 'INVALID_INPUT', message: '이름(한글·영문·숫자 2~20자)과 생일을 다시 확인해 주세요.' });
+  if (error) throw fromPostgrestError(error);
+  requireRow(data);
+}
+
+/** 부 배정. 계정이 있는 회원은 DB 트리거가 profiles 에도 반영한다. */
+export async function saveDept({ id, dept }: { id: number; dept: string | null }): Promise<void> {
+  const { data, error } = await supabase.from('members').update({ dept }).eq('id', id).select('id');
   if (error) throw fromPostgrestError(error);
   requireRow(data);
 }

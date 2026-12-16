@@ -2,7 +2,7 @@ import type { Member } from '../api/members';
 import { CARE_DEPTS, PRESIDENT } from './titles';
 import { isMonthDay } from './weekly';
 
-const NO_DEPT = '미배정';
+export const NO_DEPT = '미배정';
 const deptOf = (m: Member) => m.dept ?? NO_DEPT;
 export const digits = (s: string) => s.replace(/\D/g, '');
 
@@ -36,6 +36,9 @@ export function matchMember(m: Member, query: string): boolean {
 /** 직분은 "총무, 부장" 처럼 여러 개일 수 있다. '섬김부장'·'부회장'은 다른 직분이므로 낱말이 똑같을 때만 센다. */
 const hasTitle = (m: Member, title: string) => m.position.split(/[,\s]+/).includes(title);
 const rank = (m: Member) => (hasTitle(m, '부장') ? 0 : hasTitle(m, '차장') ? 1 : 2);
+
+/** 부장·차장은 부가 권한과 이어져 있어 관리 화면에서만 바꾼다(DB 도 막는다). */
+export const isDeptLocked = (m: Member) => !!m.profile_id && rank(m) < 2;
 
 export const ALL_DEPTS = '전체';
 

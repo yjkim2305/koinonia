@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 9개(리빙박스, 회원관리, 기도제목, 생일)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 10개(리빙박스, 회원관리, 기도제목, 생일, 부 배정)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. 원본은 supabase/migrations/ 에 있다.
 
 begin;
 
--- ───── 1/9 living_box ─────
+-- ───── 1/10 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/9 living_box_no_qty ─────
+-- ───── 2/10 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/9 living_box_view ─────
+-- ───── 3/10 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/9 members ─────
+-- ───── 4/10 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/9 members_admin ─────
+-- ───── 5/10 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/9 members_prayer ─────
+-- ───── 6/10 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/9 member_birthdays ─────
+-- ───── 7/10 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/9 members_birthday_fill ─────
+-- ───── 8/10 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/9 members_permission ─────
+-- ───── 9/10 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -303,6 +303,49 @@ language sql stable security definer set search_path = '' as $$
                     and (role = 'ADMIN' or officer = '회장' or 'MEMBER' = any (permissions)
                          or (care_role = '부장' and care_dept in ('1부', '2부', '3부'))))
 $$;
+$body$;
+end if;
+end $step$;
+
+-- ───── 10/10 members_assign_dept ─────
+do $step$ begin
+if true then
+execute $body$
+-- 회원관리에서 부를 배정한다. 계정이 있는 회원은 profiles.care_dept 도 같이 바뀐다.
+-- 부장·차장의 부는 관리 화면에서만 바꾼다. 부장의 부는 회원관리 열람 권한(private.can_members)을 정하기 때문이다.
+
+create or replace function private.before_member_write() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.name := private.clean_name(new.name);
+  -- 화면에서 직접 고칠 때, 계정이 있는 회원의 이름·직분은 관리 화면에서만 바꾼다(동기화는 depth 2 이상).
+  if tg_op = 'UPDATE' and pg_trigger_depth() = 1 and old.profile_id is not null and auth.uid() is not null then
+    new.name := old.name;
+    new.position := old.position;
+    if new.dept is distinct from old.dept
+       and exists (select 1 from public.profiles p where p.id = old.profile_id and (p.care_role is not null or p.role = 'ADMIN')) then
+      raise exception '부장·차장의 부는 관리 화면에서 바꿔 주세요.' using hint = 'FORBIDDEN', errcode = '42501';
+    end if;
+  end if;
+  new.updated_at := now();
+  new.updated_by := coalesce((select p.name from public.profiles p where p.id = auth.uid()), '관리자');
+  return new;
+end $$;
+
+create or replace function private.after_member_dept() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- 관리 화면에서 바꿔 동기화로 들어온 것(depth 2 이상)은 되돌려 보내지 않는다.
+  if pg_trigger_depth() = 1 and new.profile_id is not null and new.dept is distinct from old.dept then
+    update public.profiles set care_dept = new.dept where id = new.profile_id;
+  end if;
+  return null;
+end $$;
+revoke execute on function private.after_member_dept() from public, anon, authenticated;
+
+drop trigger if exists after_member_dept on public.members;
+create trigger after_member_dept after update of dept on public.members
+  for each row execute function private.after_member_dept();
 $body$;
 end if;
 end $step$;
