@@ -38,7 +38,7 @@ export default function HomePage() {
     ...(canNotices ? [{ path: '/notices', label: '공지', icon: 'megaphone' as const }] : []),
     ...(canMeals ? [{ path: '/meals', label: '식조', icon: 'meal' as const }] : []),
     ...(can(user, 'LIVING_BOX') ? [{ path: '/livingbox', label: '리빙박스', icon: 'box' as const }] : []),
-    ...(canMembers(user) ? [{ path: '/members', label: '회원관리', icon: 'people' as const }] : []),
+    ...(canMembers(user) ? [{ path: '/members', label: '회원관리', icon: 'people' as const }, { path: '/prayers', label: '기도제목', icon: 'heart' as const }] : []),
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];

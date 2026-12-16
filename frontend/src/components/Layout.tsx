@@ -18,6 +18,7 @@ interface MenuItem {
   title?: string; // 상단 바에 보일 이름. 없으면 label
   icon: IconName;
   tab?: boolean;  // 폰 하단 탭에 둘 메뉴. 나머지는 '전체 메뉴'에서 연다
+  unlisted?: boolean; // 메뉴에는 없고 성경 화면에서만 들어가는 화면. 상단 바 이름용
 }
 
 // 메뉴는 고정이다 — 서버에서 메뉴를 내려받지 않는다.
@@ -27,17 +28,18 @@ const baseItems: MenuItem[] = [
   { id: 'meals', path: '/meals', label: '식조', icon: 'meal', tab: true },
   { id: 'living', path: '/livingbox', label: '리빙박스', icon: 'box' },
   { id: 'members', path: '/members', label: '회원관리', icon: 'people' },
+  { id: 'prayers', path: '/prayers', label: '기도제목', icon: 'heart' },
   { id: 'bible', path: '/bible', label: '성경', icon: 'book', tab: true },
   { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check' },
-  { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter' },
+  { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter', unlisted: true },
   { id: 'account', path: '/account', label: '내 정보', icon: 'user', tab: true },
 ];
 const adminItem: MenuItem = { id: 'admin', path: '/admin', label: '관리', icon: 'sliders' };
 
-/** '성경'은 /bible/창/1 같은 본문 경로에서도 켜져야 하지만 읽기표·형광펜에서는 꺼져야 한다. */
+/** '성경'은 /bible/창/1 같은 본문 경로에서도 켜져야 하지만 따로 메뉴가 있는 읽기표에서는 꺼져야 한다. */
 function isItemActive(path: string, pathname: string): boolean {
   if (path !== '/bible') return pathname === path;
-  return pathname.startsWith('/bible') && !baseItems.some(i => i.path !== '/bible' && i.path === pathname);
+  return pathname.startsWith('/bible') && !baseItems.some(i => i.path !== '/bible' && !i.unlisted && i.path === pathname);
 }
 
 export default function Layout() {
@@ -49,9 +51,9 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState<boolean>(loadSidebarCollapsed);
   const [menuOpen, setMenuOpen] = useState(false);
   const canMeals = useCanMeals();
-  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', !canMembers(user) && 'members'];
-  const items = [...baseItems.filter(i => !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
-  const current = [...baseItems, adminItem].find(i => isItemActive(i.path, pathname));
+  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', ...(canMembers(user) ? [] : ['members', 'prayers'])];
+  const items = [...baseItems.filter(i => !i.unlisted && !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
+  const current = [...baseItems, adminItem].find(i => i.path === pathname) ?? baseItems.find(i => isItemActive(i.path, pathname));
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다
   const { data: progress } = useQuery({ queryKey: ['bible', 'reading'], queryFn: getReadingProgress, enabled: !!user });
   const percent = progress && progress.totalChapters > 0
@@ -88,7 +90,7 @@ export default function Layout() {
           <span className="brand-tile"><BrandMark /></span>
           <span className="brand-names">
             <span className="brand-title">{current?.title ?? current?.label ?? '코이노니아'}</span>
-            <span className="brand-sub">{pathname === '/' ? '공동체 통합관리시스템' : '코이노니아 통합관리시스템'}</span>
+            <span className="brand-sub">{pathname === '/' ? '통합관리시스템' : '코이노니아 통합관리시스템'}</span>
           </span>
         </Link>
         <div className="mobile-header-actions">
@@ -104,7 +106,7 @@ export default function Layout() {
           <div className="brand-tile"><BrandMark /></div>
           <div className="brand-names">
             <div className="brand-title">코이노니아</div>
-            <div className="brand-sub">공동체 통합관리시스템</div>
+            <div className="brand-sub">통합관리시스템</div>
           </div>
           {/* 접기 — 접으면 아이콘만 남는 레일이 된다(메뉴는 그대로 눌린다) */}
           <button

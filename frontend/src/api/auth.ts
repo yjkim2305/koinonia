@@ -24,9 +24,9 @@ export function can(user: UserResponse | null, permission: Permission): boolean 
 /** 관리 메뉴: 관리자 계정과 회장. DB 의 private.is_admin() 과 같다. */
 export const canAdmin = (user: UserResponse | null) => user?.role === 'ADMIN' || user?.titles.officer === PRESIDENT;
 
-/** 회원관리: 회장과 1·2·3부 부장만. 체크하는 권한이 아니라 직분으로 정한다. DB 의 private.can_members() 와 같다. */
+/** 회원관리: 관리자, 회장, 1·2·3부 부장만. 체크하는 권한이 아니라 직분으로 정한다. DB 의 private.can_members() 와 같다. */
 export const canMembers = (user: UserResponse | null) =>
-  user?.titles.officer === PRESIDENT || (user?.titles.careRole === '부장' && !!user.titles.careDept);
+  canAdmin(user) || (user?.titles.careRole === '부장' && !!user.titles.careDept);
 
 /** 쓰기 권한이 있으면 볼 수도 있다. */
 export const canViewNotices = (user: UserResponse | null) => can(user, 'NOTICE_VIEW') || can(user, 'NOTICE');

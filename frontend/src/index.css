@@ -3471,44 +3471,28 @@ button.dish-row:hover { background: var(--cream-50); }
 .living-delete { color: var(--danger); }
 @media (min-width: 481px) { .living-delete { margin-right: auto; } }
 
-/* ── 회원관리 ── */
-.members-page { max-width: 820px; }
-.members-page:has(> .fab) { padding-bottom: 64px; }
-.members-page .search-box { margin-top: 12px; }
-.text-btn { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--brand-700); font-size: 13px; font-weight: 600; }
-.text-btn.danger { color: var(--danger); }
-.dept-filter, .birthday-strip { display: flex; flex-wrap: wrap; gap: 8px; }
-.dept-filter { margin-top: 12px; }
-.dept-filter button, .birthday-strip button { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--ink-700); font-size: 13px; }
-.dept-filter button[aria-pressed="true"] { border-color: var(--brand-400); background: var(--brand-100); color: var(--brand-700); font-weight: 700; }
-.birthday-dday { margin-left: 2px; color: var(--dday-fg); font-weight: 700; }
-.member-row, .prayer-row { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; }
-.member-row { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 10px 12px 10px 16px; }
-.member-row > svg { flex: none; color: var(--ink-500); }
-.member-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.member-name { font-size: 15px; font-weight: 600; color: var(--ink-900); }
-.member-name small { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--ink-500); }
-.member-sub { overflow: hidden; font-size: 12px; color: var(--ink-500); text-overflow: ellipsis; white-space: nowrap; }
-.member-dept { flex: none; padding: 0 8px; border-radius: 4px; background: var(--brand-100); color: var(--brand-700); font-size: 12px; font-weight: 700; line-height: 22px; }
-.prayer-row { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; font-size: 14px; }
-.prayer-text, .prayer-list p { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 14px; line-height: 1.6; color: var(--ink-700); }
-.prayer-copy-all { margin-top: 16px; }
-.members-page .section-title small { font-size: 12px; font-weight: 500; }
-.member-form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.member-form-pair > *, .member-form-pair input, .member-form-pair select { min-width: 0; width: 100%; }
-.member-detail-sub { margin: -8px 0 16px; font-size: 13px; color: var(--ink-500); }
-.member-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-.member-info { margin: 0 0 20px; border-top: 1px solid var(--line); }
-.member-info > div { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 14px; }
-.member-info dt { flex: none; width: 60px; color: var(--ink-500); }
-.member-info dd { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--ink-900); }
-.prayer-list { margin: 0; padding: 0; list-style: none; }
-.prayer-list li { display: flex; align-items: flex-start; border-bottom: 1px solid var(--line); }
-.prayer-list p { flex: 1; min-width: 0; margin: 0; padding: 10px 0; }
-.prayer-form { flex: 1; min-width: 0; padding: 10px 0; }
-.prayer-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--ink-900); font: inherit; font-size: 16px; resize: vertical; }
-.prayer-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.member-detail .modal-actions { margin-top: 20px; }
-.list-card > * + .member-row, .list-card > * + .prayer-row { border-top: 1px solid var(--line); }
-.member-info > div { padding: 6px 0; }
-.members-form :disabled { background: var(--cream-200); color: var(--ink-500); opacity: 1; }
+/* ── 회원관리·기도제목 ── */
+.members-page { max-width: 820px; padding-bottom: 64px; }
+.members-page .segment { margin-top: 12px; }
+.contact-count { font-size: 13px; font-weight: 500; color: var(--ink-500); }
+.contact-item.open { background: var(--cream-50); }
+.contact-row { display: flex; align-items: center; }
+.contact-toggle { flex: 1; min-width: 0; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 0 8px 16px; border: 0; background: transparent; color: inherit; text-align: left; }
+.contact-name { font-size: 16px; font-weight: 600; color: var(--ink-900); }
+.contact-position { font-size: 13px; color: var(--ink-500); }
+.contact-birthday { padding: 0 8px; border-radius: 4px; background: var(--dday-bg); color: var(--dday-fg); font-size: 12px; font-weight: 700; line-height: 20px; }
+.contact-call { flex: none; display: grid; place-items: center; width: 56px; height: 56px; color: var(--brand-400); }
+.contact-detail { padding: 0 16px 16px; }
+.contact-detail dl { margin: 0; }
+.contact-detail dl > div { display: flex; gap: 12px; padding: 5px 0; font-size: 15px; line-height: 1.5; }
+.contact-detail dt { flex: none; width: 60px; color: var(--ink-500); font-size: 13px; line-height: 23px; }
+.contact-detail dd { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--ink-900); }
+.contact-actions { display: flex; gap: 8px; margin-top: 12px; }
+.contact-actions > .btn { flex: 1; min-height: 44px; }
+.contact-form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.contact-form-pair > *, .contact-form-pair input, .contact-form-pair select { min-width: 0; width: 100%; }
+.prayer-copy { min-width: 44px; min-height: 44px; margin: -10px 0; padding: 0 4px; border: 0; background: transparent; color: var(--brand-700); font-size: 13px; font-weight: 600; }
+.prayer-item { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 0; background: transparent; color: inherit; text-align: left; }
+.list-card > * + .prayer-item { border-top: 1px solid var(--line); }
+.prayer-text { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 15px; line-height: 1.6; color: var(--ink-700); }
+.prayer-text.empty { font-size: 13px; color: var(--ink-500); }
