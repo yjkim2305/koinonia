@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getReadingProgress } from '../api/bible';
 import { useAuth } from '../contexts/auth';
 import { useCanMeals } from '../hooks/useMyInfo';
-import { can, canAdmin, canViewNotices } from '../api/auth';
+import { can, canAdmin, canMembers, canViewNotices } from '../api/auth';
 import { positionLabels } from '../lib/titles';
 import { applyTheme, isDarkNow, loadTheme, saveTheme, type ThemeChoice } from '../utils/theme';
 import { loadSidebarCollapsed, saveSidebarCollapsed } from '../utils/sidebar';
@@ -26,6 +26,7 @@ const baseItems: MenuItem[] = [
   { id: 'notices', path: '/notices', label: '공지', title: '공지사항', icon: 'megaphone', tab: true },
   { id: 'meals', path: '/meals', label: '식조', icon: 'meal', tab: true },
   { id: 'living', path: '/livingbox', label: '리빙박스', icon: 'box' },
+  { id: 'members', path: '/members', label: '회원관리', icon: 'people' },
   { id: 'bible', path: '/bible', label: '성경', icon: 'book', tab: true },
   { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check' },
   { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter' },
@@ -48,7 +49,7 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState<boolean>(loadSidebarCollapsed);
   const [menuOpen, setMenuOpen] = useState(false);
   const canMeals = useCanMeals();
-  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living'];
+  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', !canMembers(user) && 'members'];
   const items = [...baseItems.filter(i => !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
   const current = [...baseItems, adminItem].find(i => isItemActive(i.path, pathname));
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다

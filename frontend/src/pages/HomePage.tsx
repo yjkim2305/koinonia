@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { can, canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
+import { can, canMembers, canViewNotices, PERMISSIONS, roleLabel, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { getMealBoard } from '../api/meals';
 import { getCurrentWeekly, getRecentNotices } from '../api/notices';
@@ -11,7 +11,7 @@ import { useCanMeals, useMyInfo } from '../hooks/useMyInfo';
 import { titleLabels } from '../lib/titles';
 import { mealLeaderOf, shortDate, todayIso, WEEKDAYS, weekday } from '../lib/weekly';
 
-const SOON_ICONS: Partial<Record<Permission, IconName>> = { ACCOUNTING: 'card', MEMBER: 'people', MEETING: 'chat' };
+const SOON_ICONS: Partial<Record<Permission, IconName>> = { ACCOUNTING: 'card', MEETING: 'chat' };
 
 /** 홈: 내 요약, 업무 바로가기, 최근 공지, 이번 주 섬김. */
 export default function HomePage() {
@@ -38,6 +38,7 @@ export default function HomePage() {
     ...(canNotices ? [{ path: '/notices', label: '공지', icon: 'megaphone' as const }] : []),
     ...(canMeals ? [{ path: '/meals', label: '식조', icon: 'meal' as const }] : []),
     ...(can(user, 'LIVING_BOX') ? [{ path: '/livingbox', label: '리빙박스', icon: 'box' as const }] : []),
+    ...(canMembers(user) ? [{ path: '/members', label: '회원관리', icon: 'people' as const }] : []),
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];
