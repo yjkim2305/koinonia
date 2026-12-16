@@ -1,5 +1,5 @@
 import type { Member } from '../api/members';
-import { CARE_DEPTS } from './titles';
+import { CARE_DEPTS, PRESIDENT } from './titles';
 import { isMonthDay } from './weekly';
 
 const NO_DEPT = '미배정';
@@ -33,9 +33,22 @@ export function matchMember(m: Member, query: string): boolean {
   return text.includes(q) || (/^[\d\s-]+$/.test(q) && digits(q) !== '' && digits(m.phone).includes(digits(q)));
 }
 
-/** 1부·2부·3부·미배정 순서로 묶는다. 사람이 없는 부는 뺀다. */
-export const groupByDept = (members: Member[]) =>
-  [...CARE_DEPTS, NO_DEPT].map(name => ({ name, members: members.filter(m => deptOf(m) === name) })).filter(g => g.members.length > 0);
+/** 직분은 "총무, 부장" 처럼 여러 개일 수 있다. '섬김부장'·'부회장'은 다른 직분이므로 낱말이 똑같을 때만 센다. */
+const hasTitle = (m: Member, title: string) => m.position.split(/[,\s]+/).includes(title);
+const rank = (m: Member) => (hasTitle(m, '부장') ? 0 : hasTitle(m, '차장') ? 1 : 2);
+
+export const ALL_DEPTS = '전체';
+
+/** 회장, 1부·2부·3부, 미배정 순서로 묶고 부 안에서는 부장, 차장, 나머지(받은 순서) 순. 부를 고르면 그 부만. 빈 묶음은 뺀다. */
+export function groupByDept(members: Member[], dept: string) {
+  const president = (m: Member) => dept === ALL_DEPTS && hasTitle(m, PRESIDENT);
+  return [
+    { name: PRESIDENT, members: members.filter(president) },
+    ...[...CARE_DEPTS, NO_DEPT].filter(name => dept === ALL_DEPTS || dept === name).map(name => ({
+      name, members: members.filter(m => deptOf(m) === name && !president(m)).sort((a, b) => rank(a) - rank(b)),
+    })),
+  ].filter(g => g.members.length > 0);
+}
 
 /** 카톡에 붙여 넣을 부별 기도제목. 적은 사람만 넣는다. */
 export const prayersText = (dept: string, members: Member[]) =>

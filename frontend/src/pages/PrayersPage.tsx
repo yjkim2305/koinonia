@@ -6,11 +6,10 @@ import { savePrayer, type Member } from '../api/members';
 import Modal from '../components/Modal';
 import { useAuth } from '../contexts/auth';
 import { useMemberMutation, useMembers } from '../hooks/useMembers';
-import { groupByDept, prayersText } from '../lib/members';
+import { ALL_DEPTS, groupByDept, prayersText } from '../lib/members';
 import { CARE_DEPTS } from '../lib/titles';
 import { copyText } from '../utils/share';
 
-const ALL = '전체';
 
 function CopyButton({ text }: { text: string }) {
   const [result, setResult] = useState<string | null>(null);
@@ -42,19 +41,19 @@ function PrayerForm({ member, onClose }: { member: Member; onClose: () => void }
 export default function PrayersPage() {
   const { user } = useAuth();
   const allowed = canMembers(user);
-  const [dept, setDept] = useState(ALL);
+  const [dept, setDept] = useState(ALL_DEPTS);
   const [editing, setEditing] = useState<Member | null>(null);
   const members = useMembers(allowed);
 
   if (!allowed) return <Navigate to="/" replace />;
 
-  const groups = groupByDept(members.data ?? []).filter(g => dept === ALL || g.name === dept);
+  const groups = groupByDept(members.data ?? [], dept);
 
   return (
     <div className="members-page">
       <div className="page-hero"><h1>기도제목</h1></div>
       <div className="segment" role="group" aria-label="부">
-        {[ALL, ...CARE_DEPTS].map(name => <button key={name} type="button" aria-pressed={dept === name} onClick={() => setDept(name)}>{name}</button>)}
+        {[ALL_DEPTS, ...CARE_DEPTS].map(name => <button key={name} type="button" aria-pressed={dept === name} onClick={() => setDept(name)}>{name}</button>)}
       </div>
 
       {members.isError && <div className="alert alert-error" role="alert">{getErrorMessage(members.error)}</div>}

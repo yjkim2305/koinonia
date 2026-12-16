@@ -8,11 +8,10 @@ import Modal from '../components/Modal';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
 import { useMemberMutation, useMembers } from '../hooks/useMembers';
-import { daysToBirthday, digits, groupByDept, matchMember, parseBirthday } from '../lib/members';
+import { ALL_DEPTS, daysToBirthday, digits, groupByDept, matchMember, parseBirthday } from '../lib/members';
 import { CARE_DEPTS } from '../lib/titles';
 import { todayIso } from '../lib/weekly';
 
-const ALL = '전체';
 const BIRTHDAY_DAYS = 14; // 이 안에 생일이면 목록에 표시한다
 
 function MemberForm({ member, onClose }: { member: Member | null; onClose: () => void }) {
@@ -132,7 +131,7 @@ function MemberItem({ member: m, today, open, onToggle, onEdit }: {
 export default function MembersPage() {
   const { user } = useAuth();
   const allowed = canMembers(user);
-  const [dept, setDept] = useState(ALL);
+  const [dept, setDept] = useState(ALL_DEPTS);
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);
   const [editing, setEditing] = useState<Member | 'new' | null>(null);
@@ -141,7 +140,7 @@ export default function MembersPage() {
   if (!allowed) return <Navigate to="/" replace />;
 
   const today = todayIso();
-  const groups = groupByDept((members.data ?? []).filter(m => matchMember(m, search))).filter(g => dept === ALL || g.name === dept);
+  const groups = groupByDept((members.data ?? []).filter(m => matchMember(m, search)), dept);
 
   return (
     <div className="members-page">
@@ -151,7 +150,7 @@ export default function MembersPage() {
         <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="이름·전화번호 검색" aria-label="회원 검색" />
       </div>
       <div className="segment" role="group" aria-label="부">
-        {[ALL, ...CARE_DEPTS].map(name => <button key={name} type="button" aria-pressed={dept === name} onClick={() => setDept(name)}>{name}</button>)}
+        {[ALL_DEPTS, ...CARE_DEPTS].map(name => <button key={name} type="button" aria-pressed={dept === name} onClick={() => setDept(name)}>{name}</button>)}
       </div>
 
       {members.isError && <div className="alert alert-error" role="alert">{getErrorMessage(members.error)}</div>}
