@@ -10,6 +10,7 @@ import {
 import AccountCard from '../components/AccountCard';
 import { FormActions, MoneyInput, TermNav } from '../components/DuesForm';
 import MemberList from '../components/MemberList';
+import PledgeLink from '../components/PledgeLink';
 import NamePicker from '../components/NamePicker';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
@@ -212,6 +213,7 @@ export default function SpecialPage() {
           <EntryList title="사용 내역" kind="expenses" board={b} term={term} />
           <EntryList title="입금 내역" kind="deposits" board={b} term={term} />
           <AccountCard account={b.account} canEdit={b.canEdit} getNumber={getSpecialAccountNumber} saveAccount={saveSpecialAccount} />
+          <PledgeLink />
           <MemberList title="월별 특별회비 납부 현황" members={b.members} deposits={ofKind(b.deposits, 'SPECIAL')} term={term} canEdit={b.canEdit} savePledges={saveSpecialPledges} />
         </div>
       )}

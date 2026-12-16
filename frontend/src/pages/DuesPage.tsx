@@ -11,6 +11,7 @@ import AccountCard from '../components/AccountCard';
 import { FormActions, MoneyInput, TermNav } from '../components/DuesForm';
 import Icon from '../components/Icons';
 import MemberList from '../components/MemberList';
+import PledgeLink from '../components/PledgeLink';
 import NamePicker from '../components/NamePicker';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
@@ -230,6 +231,7 @@ export default function DuesPage() {
           <EntryList title="입금 내역" entries={b.deposits} members={b.members} deposits={b.deposits} term={term} canEdit={b.canEdit} />
           <EntryList title="연합회 송금 내역" entries={b.transfers} term={term} canEdit={b.canEdit} />
           <MonthlyChart deposits={ofKind(b.deposits, 'DUES')} month={month} />
+          <PledgeLink />
           <MemberList title="월별 회비 납부 현황" members={b.members} deposits={ofKind(b.deposits, 'DUES')} term={term} canEdit={b.canEdit} savePledges={savePledges} />
         </div>
       )}

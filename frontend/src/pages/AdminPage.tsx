@@ -7,6 +7,7 @@ import {
 import { PERMISSION_MENUS, roleLabel, togglePermission, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
+import PledgeLink from '../components/PledgeLink';
 import { CARE_DEPTS, CARE_ROLES, NO_TITLES, OFFICERS, PRESIDENT, parseTitles, titleLabels, type Titles } from '../lib/titles';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
@@ -194,6 +195,8 @@ export default function AdminPage() {
       <div className="page-hero">
         <h1>관리</h1>
       </div>
+
+      <PledgeLink />
 
       <RegisterForm />
 
