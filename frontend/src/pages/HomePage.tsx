@@ -40,7 +40,7 @@ export default function HomePage() {
     ...(can(user, 'LIVING_BOX') ? [{ path: '/livingbox', label: '리빙박스', icon: 'box' as const }] : []),
     ...(canMembers(user) ? [{ path: '/members', label: '회원관리', icon: 'people' as const }] : []),
     { path: '/prayers', label: '기도제목', icon: 'heart' as const },
-    { path: '/dues', label: '회비', icon: 'card' },
+    { path: '/dues', label: '기관회비', icon: 'card' },
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];

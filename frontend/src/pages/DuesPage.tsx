@@ -506,7 +506,7 @@ export default function DuesPage() {
 
   return (
     <div className="dues-page">
-      <div className="page-hero"><h1>회비</h1></div>
+      <div className="page-hero"><h1>기관회비</h1></div>
       <div className="dues-term">
         <button type="button" aria-label="지난 회기" onClick={() => setTerm(term - 1)}>‹</button>
         <span><b>{term}년 회기</b>{term - 1}.12 ~ {term}.11</span>

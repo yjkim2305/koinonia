@@ -29,7 +29,7 @@ const baseItems: MenuItem[] = [
   { id: 'living', path: '/livingbox', label: '리빙박스', icon: 'box' },
   { id: 'members', path: '/members', label: '회원관리', icon: 'people' },
   { id: 'prayers', path: '/prayers', label: '기도제목', icon: 'heart' },
-  { id: 'dues', path: '/dues', label: '회비', icon: 'card' },
+  { id: 'dues', path: '/dues', label: '기관회비', icon: 'card' },
   { id: 'bible', path: '/bible', label: '성경', icon: 'book', tab: true },
   { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check' },
   { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter', unlisted: true },
