@@ -3531,6 +3531,8 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .dues-account > div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-500); }
 .dues-account strong { font-size: 17px; color: var(--ink-900); }
 .dues-account .btn { width: auto; min-height: 44px; }
+.dues-changed { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--ink-500); }
+.dues-changed.recent { font-weight: 600; color: var(--ink-900); }
 .dues-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 16px 8px 8px; }
 .dues-chart > * + * { border-top: 0; }
 .dues-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0 0 4px; border: 0; background: transparent; color: var(--ink-500); }
@@ -3540,20 +3542,30 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .dues-value { flex: none; font-size: 11px; line-height: 18px; white-space: nowrap; color: var(--ink-700); }
 .dues-month { font-size: 11px; white-space: nowrap; }
 .dues-col[aria-pressed="true"] .dues-month { font-weight: 700; color: var(--ink-900); }
-.dues-members { margin-top: 12px; }
-.dues-member { width: 100%; min-height: 52px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 16px; border: 0; background: transparent; color: inherit; text-align: left; }
-.dues-member-head { display: flex; align-items: baseline; gap: 8px; }
-.dues-member-head b { margin-left: auto; font-size: 15px; color: var(--ink-900); }
-.dues-strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
-.dues-strip > span { height: 10px; border-radius: 2px; background: var(--brand-100); overflow: hidden; }
-.dues-strip > .now { outline: 1.5px solid var(--ink-700); }
-.dues-strip > span > span { display: block; height: 100%; background: var(--brand-400); }
+.dues-row { width: 100%; min-height: 48px; display: grid; grid-template-columns: 58px repeat(12, minmax(0, 1fr)) 42px; align-items: center; gap: 2px; padding: 6px 10px; border: 0; background: transparent; color: var(--ink-900); text-align: left; }
+.dues-row-head { min-height: 32px; background: var(--cream-50); font-size: 11px; color: var(--ink-500); white-space: nowrap; }
+.dues-row-head > :not(:first-child) { text-align: center; }
+.dues-row-head > :last-child { text-align: right; }
+.dues-row-head > .now { font-weight: 700; color: var(--ink-900); }
+.dues-name { min-width: 0; display: flex; flex-direction: column; font-size: 11px; color: var(--ink-500); }
+.dues-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--ink-900); }
+.dues-paid { font-size: 12px; font-weight: 700; text-align: right; white-space: nowrap; }
+.dues-cell { box-sizing: border-box; height: 24px; display: flex; align-items: flex-end; justify-content: center; border-radius: 3px; background: var(--brand-100); overflow: hidden; font-size: 11px; font-style: normal; line-height: 24px; }
+.dues-cell > span { width: 100%; background: var(--brand-400); }
+.dues-cell.full { background: var(--brand-400); color: var(--surface); }
+.dues-cell.late { border: 1.5px dashed var(--danger); background: transparent; }
+.dues-cell.none { height: 2px; }
+.dues-cell.now { outline: 1.5px solid var(--ink-700); }
+.dues-row .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dues-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--ink-500); }
+.dues-legend > span { display: flex; align-items: center; gap: 5px; }
+.dues-legend .dues-cell { width: 16px; height: 16px; line-height: 16px; }
 .dues-entry { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 0; background: transparent; color: var(--ink-900); font-size: 15px; text-align: left; }
 .dues-entry b { flex: none; }
 .dues-date { flex: none; width: 44px; font-size: 13px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
 .dues-who { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .dues-more { width: 100%; min-height: 44px; border: 0; background: transparent; color: var(--brand-700); font-size: 14px; font-weight: 600; }
-.list-card > * + :is(.dues-member, .dues-entry, .dues-more) { border-top: 1px solid var(--line); }
+.list-card > * + :is(.dues-row, .dues-entry, .dues-more) { border-top: 1px solid var(--line); }
 .dues-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--cream-50); }
 .dues-form :is(input, select) { width: 100%; min-width: 0; min-height: 46px; font-size: 16px; } /* 16px: 아이폰 자동 확대 방지 */
 .dues-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

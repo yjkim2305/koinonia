@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 13개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 14개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/13 living_box ─────
+-- ───── 1/14 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/13 living_box_no_qty ─────
+-- ───── 2/14 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/13 living_box_view ─────
+-- ───── 3/14 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/13 members ─────
+-- ───── 4/14 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/13 members_admin ─────
+-- ───── 5/14 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/13 members_prayer ─────
+-- ───── 6/14 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/13 member_birthdays ─────
+-- ───── 7/14 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/13 members_birthday_fill ─────
+-- ───── 8/14 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/13 members_permission ─────
+-- ───── 9/14 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/13 members_assign_dept ─────
+-- ───── 10/14 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,7 +350,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/13 prayers_permission ─────
+-- ───── 11/14 prayers_permission ─────
 do $step$ begin
 if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
@@ -416,7 +416,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 12/13 prayers_own ─────
+-- ───── 12/14 prayers_own ─────
 do $step$ begin
 if true then
 execute $body$
@@ -459,7 +459,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 13/13 dues ─────
+-- ───── 13/14 dues ─────
 do $step$ begin
 if to_regclass('public.dues_deposits') is null then
 execute $body$
@@ -573,6 +573,117 @@ end $$;
 revoke execute on function private.before_dues_write(), public.dues_board(int) from public, anon, authenticated;
 revoke execute on function private.can_dues() from public, anon;
 grant execute on function private.can_dues(), public.dues_board(int) to authenticated;
+$body$;
+end if;
+end $step$;
+
+-- ───── 14/14 dues_account_guard ─────
+do $step$ begin
+if to_regprocedure('public.dues_account_number()') is null then
+execute $body$
+-- 입금 통장 보호. 유출보다 위험한 것은 번호를 몰래 바꿔 회비를 가로채는 것이다.
+--  * 테이블은 닫는다. dues_board() 는 뒤 4자리만 주고, 전체 번호는 dues_account_number() 로만 주며 누가 봤는지 남긴다.
+--  * 변경은 dues_account_save() 로만. 본인 비밀번호를 다시 확인하고, 15분에 5번 틀리면 막는다.
+--  * 기록은 화면에서 못 읽고 못 지운다: select * from private.dues_account_log order by id desc;
+
+drop policy dues_account_all on public.dues_account;
+revoke all on public.dues_account from anon, authenticated;
+
+create table private.dues_account_log (
+  id       bigint generated always as identity primary key,
+  at       timestamptz not null default now(),
+  user_id  uuid,
+  name     text not null,
+  action   text not null check (action in ('VIEW', 'CHANGE', 'WRONG_PASSWORD')),
+  detail   text not null default '' -- 바꾼 경우 이전 → 새 통장(뒤 4자리만)
+);
+create index dues_account_log_user on private.dues_account_log (user_id, at);
+alter table private.dues_account_log enable row level security;
+revoke all on private.dues_account_log from public, anon, authenticated;
+
+create function private.log_dues_account(p_action text, p_detail text default '') returns void
+language sql security definer set search_path = '' as $$
+  insert into private.dues_account_log (user_id, name, action, detail)
+  values (auth.uid(), coalesce((select name from public.profiles where id = auth.uid()), '?'), p_action, p_detail)
+$$;
+
+create function public.dues_account_number() returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  n text;
+begin
+  if not private.is_active() then
+    raise exception '로그인이 필요합니다.' using hint = 'UNAUTHORIZED', errcode = '42501';
+  end if;
+  select number into n from public.dues_account;
+  if n is null then
+    raise exception '아직 등록한 통장이 없어요.' using hint = 'DUES_ACCOUNT_NOT_FOUND';
+  end if;
+  perform private.log_dues_account('VIEW');
+  return n;
+end $$;
+
+-- 비밀번호가 틀리면 예외 대신 false 를 준다. 예외를 내면 틀린 기록까지 되돌아가 횟수를 못 센다.
+create function public.dues_account_save(p_bank text, p_number text, p_holder text, p_password text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid    uuid := auth.uid();
+  hash   text;
+  before text;
+begin
+  if not private.can_dues() then
+    raise exception '권한이 없어요.' using hint = 'FORBIDDEN', errcode = '42501';
+  end if;
+  -- 로그아웃시킨 기기에 남은 액세스 토큰(최대 1시간)으로는 못 바꾼다.
+  if not exists (select 1 from auth.sessions s
+                  where s.user_id = uid and s.id = nullif(auth.jwt() ->> 'session_id', '')::uuid) then
+    raise exception '로그인이 만료됐어요. 다시 로그인해 주세요.' using hint = 'UNAUTHORIZED', errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('dues_account:' || uid, 0)); -- 동시에 여러 번 찍어 횟수를 피하지 못하게
+  if (select count(*) from private.dues_account_log
+       where user_id = uid and action = 'WRONG_PASSWORD' and at > now() - interval '15 minutes') >= 5 then
+    raise exception '비밀번호를 여러 번 틀렸어요. 15분 뒤에 다시 시도해 주세요.' using hint = 'TOO_MANY_REQUESTS';
+  end if;
+  select u.encrypted_password into hash from auth.users u where u.id = uid;
+  if hash is null or extensions.crypt(coalesce(p_password, ''), hash) is distinct from hash then
+    perform private.log_dues_account('WRONG_PASSWORD');
+    return false;
+  end if;
+
+  select a.bank || ' ' || right(a.number, 4) || ' ' || a.holder into before from public.dues_account a;
+  insert into public.dues_account (id, bank, number, holder) values (true, trim(p_bank), trim(p_number), trim(p_holder))
+  on conflict (id) do update set bank = excluded.bank, number = excluded.number, holder = excluded.holder;
+  perform private.log_dues_account('CHANGE',
+    coalesce(before, '없음') || ' → ' || trim(p_bank) || ' ' || right(trim(p_number), 4) || ' ' || trim(p_holder));
+  return true;
+end $$;
+
+create or replace function public.dues_board(p_term int) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  d0 date := make_date(p_term - 1, 12, 1);
+  d1 date := make_date(p_term, 12, 1);
+begin
+  if not private.is_active() then
+    raise exception '로그인이 필요합니다.' using hint = 'UNAUTHORIZED', errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'canEdit', private.can_dues(),
+    'account', (select jsonb_build_object('bank', a.bank, 'holder', a.holder,
+                  'masked', regexp_replace(a.number, '[0-9](?=([^0-9]*[0-9]){4})', '*', 'g'),
+                  'updatedBy', a.updated_by, 'updatedAt', a.updated_at) from public.dues_account a),
+    'carry', (select coalesce(sum(amount), 0) from public.dues_deposits where date < d0)
+           - (select coalesce(sum(amount), 0) from public.dues_transfers where date < d0),
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'dept', m.dept, 'position', m.position, 'monthly', p.monthly) order by m.name), '[]')
+                  from public.members m left join public.dues_pledges p on p.member_id = m.id and p.term = p_term),
+    'deposits', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'memberId', x.member_id, 'name', x.name, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
+                   from public.dues_deposits x where x.date >= d0 and x.date < d1),
+    'transfers', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
+                    from public.dues_transfers x where x.date >= d0 and x.date < d1));
+end $$;
+
+revoke execute on function private.log_dues_account(text, text), public.dues_account_number(), public.dues_account_save(text, text, text, text) from public, anon, authenticated;
+grant execute on function public.dues_account_number(), public.dues_account_save(text, text, text, text) to authenticated;
 $body$;
 end if;
 end $step$;

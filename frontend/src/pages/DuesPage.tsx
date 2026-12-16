@@ -1,18 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '../api/client';
 import {
-  deleteEntry, getDuesBoard, saveDuesAccount, saveEntry, savePledge,
-  type DuesAccount, type DuesBoard, type DuesDeposit, type DuesMember, type DuesTransfer,
+  deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledge,
+  type DuesAccount, type DuesAccountInput, type DuesBoard, type DuesDeposit, type DuesMember, type DuesTransfer,
 } from '../api/dues';
 import { useDialog } from '../contexts/dialog';
 import { monthlyTotals, monthsCovered, shortWon, sum, TERM_MONTHS, termOf, termRange, won } from '../lib/dues';
-import { ALL_DEPTS, groupByDept } from '../lib/members';
-import { CARE_DEPTS } from '../lib/titles';
 import { shortDate, todayIso } from '../lib/weekly';
 import { copyText } from '../utils/share';
 
 const RECENT = 10; // 내역은 처음에 이만큼만 보인다
+const REVEAL_MS = 30_000; // 전체 계좌번호를 띄워 두는 시간
+const NOTICE_DAYS = 7; // 통장이 바뀌면 이만큼 경고한다
 
 function useDuesMutation<T>(fn: (v: T) => Promise<void>) {
   const qc = useQueryClient();
@@ -44,7 +44,7 @@ function FormActions({ pending, disabled, error, onCancel, onDelete }: {
 }
 
 function AccountForm({ account, onClose }: { account: DuesAccount | null; onClose: () => void }) {
-  const [v, setV] = useState<DuesAccount>(account ?? { bank: '', number: '', holder: '' });
+  const [v, setV] = useState<DuesAccountInput>({ bank: account?.bank ?? '', number: '', holder: account?.holder ?? '', password: '' });
   const save = useDuesMutation(saveDuesAccount);
   return (
     <form className="dues-form" onSubmit={e => { e.preventDefault(); save.mutate(v, { onSuccess: onClose }); }}>
@@ -62,6 +62,11 @@ function AccountForm({ account, onClose }: { account: DuesAccount | null; onClos
           <input id="d-holder" type="text" value={v.holder} maxLength={20} onChange={e => setV({ ...v, holder: e.target.value })} autoComplete="off" required />
         </div>
       </div>
+      <div className="form-group">
+        <label htmlFor="d-password">내 비밀번호 (본인 확인)</label>
+        <input id="d-password" type="password" value={v.password} maxLength={100} onChange={e => setV({ ...v, password: e.target.value })} autoComplete="current-password" required />
+      </div>
+      <span className="dues-label">바꾸면 내 이름과 바꾼 날짜가 모든 회원에게 보여요.</span>
       <FormActions pending={save.isPending} error={save.error} onCancel={onClose} />
     </form>
   );
@@ -69,23 +74,39 @@ function AccountForm({ account, onClose }: { account: DuesAccount | null; onClos
 
 function AccountCard({ board }: { board: DuesBoard }) {
   const [editing, setEditing] = useState(false);
-  const [copied, setCopied] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
   const a = board.account;
+  // 번호는 누를 때만 받아 이 화면에만 잠깐 둔다
+  const reveal = useMutation({ mutationFn: getDuesAccountNumber, gcTime: 0 });
+  const [copied, setCopied] = useState<string | null>(null);
+  const { data: number, reset } = reveal;
+  useEffect(() => {
+    if (!number) return;
+    const timer = setTimeout(reset, REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [number, reset]);
   const copy = async (text: string) => {
     setCopied(await copyText(text) ? '복사됨 ✓' : '복사 실패');
     setTimeout(() => setCopied(null), 1500);
   };
+  const recent = !!a && now - Date.parse(a.updatedAt) < NOTICE_DAYS * 86_400_000;
   return (
     <section className="block">
       <div className="block-head">
         <h2 className="section-title">입금 통장</h2>
-        {board.canEdit && !editing && <button type="button" className="prayer-copy" onClick={() => setEditing(true)}>{a ? '수정' : '등록'}</button>}
+        {board.canEdit && !editing && <button type="button" className="prayer-copy" onClick={() => { reset(); setEditing(true); }}>{a ? '수정' : '등록'}</button>}
       </div>
       <div className="list-card">
         {editing ? <AccountForm account={a} onClose={() => setEditing(false)} /> : a ? (
           <div className="dues-account">
-            <div><strong>{a.number}</strong><span>{a.bank} · {a.holder}</span></div>
-            <button type="button" className="btn btn-secondary" onClick={() => void copy(a.number)}>{copied ?? '계좌번호 복사'}</button>
+            <div><strong>{number ?? a.masked}</strong><span>{a.bank} · {a.holder}</span></div>
+            <button type="button" className="btn btn-secondary" disabled={reveal.isPending} onClick={() => (number ? void copy(number) : reveal.mutate())}>
+              {number ? copied ?? '계좌번호 복사' : reveal.isPending ? '불러오는 중...' : '번호 보기'}
+            </button>
+            {reveal.isError && <span className="field-error" role="alert">{getErrorMessage(reveal.error)}</span>}
+            <p className={recent ? 'dues-changed recent' : 'dues-changed'}>
+              {new Date(a.updatedAt).toLocaleDateString('ko-KR')} {a.updatedBy} 님이 {recent ? '등록하거나 바꿨어요. 보내기 전에 예금주를 꼭 확인해 주세요.' : '마지막으로 바꿨어요.'}
+            </p>
           </div>
         ) : <div className="list-empty">아직 등록한 통장이 없어요.</div>}
       </div>
@@ -162,54 +183,71 @@ function PledgeForm({ member, term, onClose }: { member: DuesMember; term: numbe
   );
 }
 
-/** 한 사람의 작정과 납부. 열두 칸은 열두 달이고 낸 만큼 앞에서부터 찬다. */
-function MemberStatus({ member: m, paid, month }: { member: DuesMember; paid: number; month: number | null }) {
+/** 한 사람의 한 줄. 낸 금액을 12월부터 한 달 치씩 채운다. due: 이미 지난 달 수(그 안에서 덜 찬 칸은 밀린 달). */
+function MemberRow({ member: m, paid, month, due }: { member: DuesMember; paid: number; month: number | null; due: number }) {
   const covered = m.monthly ? monthsCovered(paid, m.monthly) : 0;
+  const late = m.monthly ? Math.max(0, due - Math.floor(covered)) : 0;
   return (
     <>
-      <span className="dues-member-head">
-        <span className="contact-name">{m.name}</span>
-        <span className="dues-label">{m.monthly ? `월 ${won(m.monthly)}` : '작정 전'}</span>
-        <b>{won(paid)}</b>
-      </span>
-      {!!m.monthly && (
-        <>
-          <span className="dues-strip" aria-hidden="true">
-            {TERM_MONTHS.map((x, i) => <span key={x} className={x === month ? 'now' : undefined}><span style={{ width: `${Math.max(0, Math.min(1, covered - i)) * 100}%` }} /></span>)}
+      <span className="dues-name"><b>{m.name}</b><span>{m.monthly ? `월 ${shortWon(m.monthly)}` : '작정 전'}</span></span>
+      {TERM_MONTHS.map((x, i) => {
+        const fill = Math.max(0, Math.min(1, covered - i));
+        const state = !m.monthly ? 'none' : fill === 1 ? 'full' : i < due ? 'late' : '';
+        return (
+          <span key={x} className={`dues-cell ${state}${x === month ? ' now' : ''}`} aria-hidden="true">
+            {fill === 1 ? '✓' : fill > 0 && <span style={{ height: `${fill * 100}%` }} />}
           </span>
-          <span className="dues-label">{Math.floor(covered)}개월분 냄 · 1년 작정 {won(m.monthly * 12)}</span>
-        </>
-      )}
+        );
+      })}
+      <span className="dues-paid">{shortWon(paid)}</span>
+      {!!m.monthly && <span className="sr-only">{Math.floor(covered)}개월분 냄{late > 0 && `, ${late}개월 밀림`}</span>}
     </>
   );
 }
 
+/** 회원 × 열두 달 납부표 */
 function MemberList({ board, term, month }: { board: DuesBoard; term: number; month: number | null }) {
-  const [dept, setDept] = useState(ALL_DEPTS);
   const [editing, setEditing] = useState<number | null>(null);
-  const members = groupByDept(board.members, dept).flatMap(g => g.members);
+  const due = month !== null ? TERM_MONTHS.indexOf(month) : term < termOf(todayIso()) ? 12 : 0;
+  const rows = board.members.map(m => ({ m, paid: sum(board.deposits.filter(d => d.memberId === m.id)) }));
+  const pledged = rows.filter(r => r.m.monthly);
+  const done = TERM_MONTHS.map((_, i) => pledged.filter(r => monthsCovered(r.paid, r.m.monthly!) >= i + 1).length);
   return (
     <section className="block">
       <div className="block-head">
-        <h2 className="section-title">회원별 납부 현황</h2>
-        <span className="dues-label">작정 {board.members.filter(m => m.monthly).length}/{board.members.length}명</span>
+        <h2 className="section-title">월별 납부 현황</h2>
+        <span className="dues-label">작정 {pledged.length}/{rows.length}명</span>
       </div>
-      <div className="segment" role="group" aria-label="부">
-        {[ALL_DEPTS, ...CARE_DEPTS].map(name => <button key={name} type="button" aria-pressed={dept === name} onClick={() => setDept(name)}>{name}</button>)}
-      </div>
-      <div className="list-card dues-members">
-        {members.length === 0 && <div className="list-empty">아직 등록된 회원이 없어요.</div>}
-        {members.map(m => {
+      <div className="list-card">
+        <div className="dues-row dues-row-head">
+          <span>회원</span>
+          {TERM_MONTHS.map(x => <span key={x} className={x === month ? 'now' : undefined}>{x}</span>)}
+          <span>낸 금액</span>
+        </div>
+        {rows.length === 0 && <div className="list-empty">아직 등록된 회원이 없어요.</div>}
+        {rows.map(({ m, paid }) => {
           if (editing === m.id) return <PledgeForm key={m.id} member={m} term={term} onClose={() => setEditing(null)} />;
-          const status = <MemberStatus member={m} paid={sum(board.deposits.filter(d => d.memberId === m.id))} month={month} />;
+          const row = <MemberRow member={m} paid={paid} month={month} due={due} />;
           return board.canEdit
-            ? <button key={m.id} type="button" className="dues-member" onClick={() => setEditing(m.id)}>{status}</button>
-            : <div key={m.id} className="dues-member">{status}</div>;
+            ? <button key={m.id} type="button" className="dues-row" onClick={() => setEditing(m.id)}>{row}</button>
+            : <div key={m.id} className="dues-row">{row}</div>;
         })}
+        {pledged.length > 0 && (
+          <div className="dues-row dues-row-head">
+            <span>낸 사람</span>
+            {done.map((n, i) => <span key={TERM_MONTHS[i]}>{n}</span>)}
+            <span>/ {pledged.length}명</span>
+          </div>
+        )}
       </div>
-      <p className="block-hint">
-        열두 칸은 12월부터 11월까지고, 낸 만큼 앞에서부터 차요.{month !== null && ' 테두리가 있는 칸이 이번 달이에요.'}{board.canEdit && ' 회원을 누르면 작정액을 적을 수 있어요.'}
-      </p>
+      <div className="dues-legend">
+        <span><i className="dues-cell full">✓</i>냄</span>
+        <span><i className="dues-cell"><span style={{ height: '50%' }} /></i>일부</span>
+        <span><i className="dues-cell late" />밀림</span>
+        <span><i className="dues-cell" />아직</span>
+        {month !== null && <span><i className="dues-cell now" />이번 달</span>}
+      </div>
+      <p className="block-hint">입금한 날짜와 상관없이 낸 금액을 12월부터 한 달 치씩 채워요.{board.canEdit && ' 회원을 누르면 작정액을 적을 수 있어요.'}</p>
     </section>
   );
 }

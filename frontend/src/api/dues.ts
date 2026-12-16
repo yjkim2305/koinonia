@@ -1,7 +1,8 @@
 import { ApiError, fromPostgrestError } from './client';
 import { supabase } from '../lib/supabase';
 
-export interface DuesAccount { bank: string; number: string; holder: string }
+export interface DuesAccount { bank: string; holder: string; masked: string; updatedBy: string; updatedAt: string } // masked: 뒤 4자리만 보이는 번호
+export interface DuesAccountInput { bank: string; number: string; holder: string; password: string } // password: 본인 확인용
 export interface DuesMember { id: number; name: string; dept: string | null; position: string; monthly: number | null } // monthly: 월 작정액
 export interface DuesTransfer { id: number; date: string; amount: number; note: string }
 export interface DuesDeposit extends DuesTransfer { memberId: number | null; name: string } // 지운 회원이면 memberId 가 null
@@ -18,7 +19,7 @@ export interface EntryInput { date: string; amount: number; note: string; member
 
 /** RLS 에 막히거나 이미 지워졌으면 오류 없이 0행이 바뀐다 → 실패로 알린다. */
 function requireRow({ data, error }: { data: unknown[] | null; error: { message: string; code?: string } | null }): void {
-  if (error?.code === '23514') throw new ApiError(400, { code: 'INVALID_INPUT', message: '금액이나 계좌번호를 다시 확인해 주세요.' });
+  if (error?.code === '23514') throw new ApiError(400, { code: 'INVALID_INPUT', message: '금액을 다시 확인해 주세요.' });
   if (error) throw fromPostgrestError(error);
   if (!data?.length) throw new ApiError(404, { code: 'DUES_NOT_FOUND', message: '바꾸지 못했어요. 이미 지워졌거나 권한이 없어요.' });
 }
@@ -29,8 +30,18 @@ export async function getDuesBoard(term: number): Promise<DuesBoard> {
   return data as DuesBoard;
 }
 
-export async function saveDuesAccount(a: DuesAccount): Promise<void> {
-  requireRow(await supabase.from('dues_account').upsert({ id: true, bank: a.bank.trim(), number: a.number.trim(), holder: a.holder.trim() }).select('id'));
+/** 전체 계좌번호. 부를 때마다 DB 에 누가 봤는지 남는다. 캐시에 두지 않는다. */
+export async function getDuesAccountNumber(): Promise<string> {
+  const { data, error } = await supabase.rpc('dues_account_number');
+  if (error) throw fromPostgrestError(error);
+  return data as string;
+}
+
+export async function saveDuesAccount(a: DuesAccountInput): Promise<void> {
+  const { data, error } = await supabase.rpc('dues_account_save', { p_bank: a.bank, p_number: a.number, p_holder: a.holder, p_password: a.password });
+  if (error?.code === '23514') throw new ApiError(400, { code: 'INVALID_INPUT', message: '은행, 계좌번호, 예금주를 다시 확인해 주세요.' });
+  if (error) throw fromPostgrestError(error);
+  if (!data) throw new ApiError(400, { code: 'INVALID_CREDENTIALS', message: '비밀번호가 올바르지 않아요.' });
 }
 
 /** monthly 가 0 이면 작정을 지운다. */
