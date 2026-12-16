@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 17개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 18개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/17 living_box ─────
+-- ───── 1/18 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/17 living_box_no_qty ─────
+-- ───── 2/18 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/17 living_box_view ─────
+-- ───── 3/18 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/17 members ─────
+-- ───── 4/18 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/17 members_admin ─────
+-- ───── 5/18 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/17 members_prayer ─────
+-- ───── 6/18 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/17 member_birthdays ─────
+-- ───── 7/18 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/17 members_birthday_fill ─────
+-- ───── 8/18 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/17 members_permission ─────
+-- ───── 9/18 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/17 members_assign_dept ─────
+-- ───── 10/18 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,7 +350,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/17 prayers_permission ─────
+-- ───── 11/18 prayers_permission ─────
 do $step$ begin
 if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
@@ -416,7 +416,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 12/17 prayers_own ─────
+-- ───── 12/18 prayers_own ─────
 do $step$ begin
 if true then
 execute $body$
@@ -459,7 +459,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 13/17 dues ─────
+-- ───── 13/18 dues ─────
 do $step$ begin
 if to_regclass('public.dues_deposits') is null then
 execute $body$
@@ -577,7 +577,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 14/17 dues_account_guard ─────
+-- ───── 14/18 dues_account_guard ─────
 do $step$ begin
 if to_regprocedure('public.dues_account_number()') is null then
 execute $body$
@@ -688,7 +688,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 15/17 dues_thanks_offering ─────
+-- ───── 15/18 dues_thanks_offering ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'dues_deposits' and column_name = 'kind') then
@@ -700,7 +700,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 16/17 dues_board_private ─────
+-- ───── 16/18 dues_board_private ─────
 do $step$ begin
 if true then
 execute $body$
@@ -735,7 +735,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 17/17 dues_ledger ─────
+-- ───── 17/18 dues_ledger ─────
 do $step$ begin
 if to_regclass('public.dues_ledger') is null then
 execute $body$
@@ -792,6 +792,172 @@ begin
 end $$;
 revoke execute on function public.dues_ledger_board(int) from public, anon, authenticated;
 grant execute on function public.dues_ledger_board(int) to authenticated;
+$body$;
+end if;
+end $step$;
+
+-- ───── 18/18 special_dues ─────
+do $step$ begin
+if to_regclass('public.special_pledges') is null then
+execute $body$
+-- 특별회비: 회기마다 한 사람의 전체 작정액(pledges), 나눠 낸 입금(deposits), 기관별 사용 내역(expenses).
+-- 전체 보기와 쓰기는 private.can_dues() 만. 나머지 회원에게는 special_board() 가 본인 작정과 입금만 준다.
+create table public.special_pledges (
+  term        int    not null check (term between 2020 and 2100),
+  member_id   bigint not null references public.members (id) on delete cascade,
+  amount      int    not null check (amount between 1 and 999999999),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now(),
+  primary key (term, member_id)
+);
+create table public.special_deposits (
+  id          bigint generated always as identity primary key,
+  member_id   bigint references public.members (id) on delete set null,
+  name        text not null,
+  date        date not null,
+  amount      int  not null check (amount between 1 and 999999999),
+  note        text not null default '' check (char_length(note) <= 100),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now()
+);
+create index special_deposits_date on public.special_deposits (date);
+create index special_deposits_member on public.special_deposits (member_id);
+create table public.special_expenses (
+  id          bigint generated always as identity primary key,
+  place       text not null check (char_length(trim(place)) between 1 and 40), -- 사용한 기관
+  date        date not null,
+  amount      int  not null check (amount between 1 and 999999999),
+  note        text not null default '' check (char_length(note) <= 100),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now()
+);
+create index special_expenses_date on public.special_expenses (date);
+create table public.special_account (
+  id          boolean primary key default true check (id),
+  bank        text not null check (char_length(trim(bank)) between 1 and 20),
+  number      text not null check (number ~ '^[0-9-]{5,30}$'),
+  holder      text not null check (char_length(trim(holder)) between 1 and 20),
+  updated_by  text not null,
+  updated_at  timestamptz not null default now()
+);
+
+create or replace function private.before_dues_write() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name in ('dues_deposits', 'special_deposits') then
+    if new.member_id is not null then
+      new.name := (select m.name from public.members m where m.id = new.member_id);
+    end if;
+  end if;
+  new.updated_at := now();
+  new.updated_by := coalesce((select p.name from public.profiles p where p.id = auth.uid()), '관리자');
+  return new;
+end $$;
+create trigger before_dues_write before insert or update on public.special_pledges for each row execute function private.before_dues_write();
+create trigger before_dues_write before insert or update on public.special_deposits for each row execute function private.before_dues_write();
+create trigger before_dues_write before insert or update on public.special_expenses for each row execute function private.before_dues_write();
+create trigger before_dues_write before insert or update on public.special_account for each row execute function private.before_dues_write();
+
+alter table public.special_pledges enable row level security;
+alter table public.special_deposits enable row level security;
+alter table public.special_expenses enable row level security;
+alter table public.special_account enable row level security; -- 정책이 없다 → 아래 함수로만
+create policy special_pledges_all on public.special_pledges for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+create policy special_deposits_all on public.special_deposits for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+create policy special_expenses_all on public.special_expenses for all to authenticated using ((select private.can_dues())) with check ((select private.can_dues()));
+revoke all on public.special_pledges, public.special_deposits, public.special_expenses, public.special_account from anon, authenticated;
+grant select, delete, insert (term, member_id, amount), update (term, member_id, amount) on public.special_pledges to authenticated;
+grant select, delete, insert (member_id, date, amount, note), update (member_id, date, amount, note) on public.special_deposits to authenticated;
+grant select, delete, insert (place, date, amount, note), update (place, date, amount, note) on public.special_expenses to authenticated;
+
+-- 통장 기록은 기관회비와 같은 표에 남긴다. 비밀번호를 틀린 횟수도 두 통장을 합쳐 센다.
+alter table private.dues_account_log add column fund text not null default 'DUES' check (fund in ('DUES', 'SPECIAL'));
+
+create function private.log_special_account(p_action text, p_detail text default '') returns void
+language sql security definer set search_path = '' as $$
+  insert into private.dues_account_log (user_id, name, action, detail, fund)
+  values (auth.uid(), coalesce((select name from public.profiles where id = auth.uid()), '?'), p_action, p_detail, 'SPECIAL')
+$$;
+
+create function public.special_account_number() returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  n text;
+begin
+  if not private.can_dues() then
+    raise exception '권한이 없어요.' using hint = 'FORBIDDEN', errcode = '42501';
+  end if;
+  select number into n from public.special_account;
+  if n is null then
+    raise exception '아직 등록한 통장이 없어요.' using hint = 'DUES_ACCOUNT_NOT_FOUND';
+  end if;
+  perform private.log_special_account('VIEW');
+  return n;
+end $$;
+
+-- dues_account_save() 와 같은 절차. 비밀번호가 틀리면 기록이 남도록 예외 대신 false 를 준다.
+create function public.special_account_save(p_bank text, p_number text, p_holder text, p_password text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid    uuid := auth.uid();
+  hash   text;
+  before text;
+begin
+  if not private.can_dues() then
+    raise exception '권한이 없어요.' using hint = 'FORBIDDEN', errcode = '42501';
+  end if;
+  -- 로그아웃시킨 기기에 남은 액세스 토큰(최대 1시간)으로는 못 바꾼다.
+  if not exists (select 1 from auth.sessions s
+                  where s.user_id = uid and s.id = nullif(auth.jwt() ->> 'session_id', '')::uuid) then
+    raise exception '로그인이 만료됐어요. 다시 로그인해 주세요.' using hint = 'UNAUTHORIZED', errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('dues_account:' || uid, 0)); -- 기관회비 통장과 같은 잠금
+  if (select count(*) from private.dues_account_log
+       where user_id = uid and action = 'WRONG_PASSWORD' and at > now() - interval '15 minutes') >= 5 then
+    raise exception '비밀번호를 여러 번 틀렸어요. 15분 뒤에 다시 시도해 주세요.' using hint = 'TOO_MANY_REQUESTS';
+  end if;
+  select u.encrypted_password into hash from auth.users u where u.id = uid;
+  if hash is null or extensions.crypt(coalesce(p_password, ''), hash) is distinct from hash then
+    perform private.log_special_account('WRONG_PASSWORD');
+    return false;
+  end if;
+
+  select a.bank || ' ' || right(a.number, 4) || ' ' || a.holder into before from public.special_account a;
+  insert into public.special_account (id, bank, number, holder) values (true, trim(p_bank), trim(p_number), trim(p_holder))
+  on conflict (id) do update set bank = excluded.bank, number = excluded.number, holder = excluded.holder;
+  perform private.log_special_account('CHANGE',
+    coalesce(before, '없음') || ' → ' || trim(p_bank) || ' ' || right(trim(p_number), 4) || ' ' || trim(p_holder));
+  return true;
+end $$;
+
+create function public.special_board(p_term int) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  d0    date := make_date(p_term - 1, 12, 1);
+  d1    date := make_date(p_term, 12, 1);
+  every boolean := private.can_dues();
+  mine  bigint := (select id from public.members where profile_id = auth.uid());
+begin
+  if not private.is_active() then
+    raise exception '로그인이 필요합니다.' using hint = 'UNAUTHORIZED', errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'canEdit', every,
+    'account', (select jsonb_build_object('bank', a.bank, 'holder', a.holder,
+                  'masked', regexp_replace(a.number, '[0-9](?=([^0-9]*[0-9]){4})', '*', 'g')) from public.special_account a where every),
+    'carry', case when every then (select coalesce(sum(amount), 0) from public.special_deposits where date < d0)
+           - (select coalesce(sum(amount), 0) from public.special_expenses where date < d0) else 0 end,
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'pledge', p.amount) order by m.name), '[]')
+                  from public.members m left join public.special_pledges p on p.member_id = m.id and p.term = p_term
+                 where every or m.id = mine),
+    'deposits', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'memberId', x.member_id, 'name', x.name, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
+                   from public.special_deposits x where x.date >= d0 and x.date < d1 and (every or x.member_id = mine)),
+    'expenses', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'place', x.place, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
+                   from public.special_expenses x where x.date >= d0 and x.date < d1 and every));
+end $$;
+
+revoke execute on function private.log_special_account(text, text), public.special_account_number(), public.special_account_save(text, text, text, text), public.special_board(int) from public, anon, authenticated;
+grant execute on function public.special_account_number(), public.special_account_save(text, text, text, text), public.special_board(int) to authenticated;
 $body$;
 end if;
 end $step$;

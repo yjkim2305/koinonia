@@ -5,8 +5,10 @@ import { getErrorMessage } from '../api/client';
 import { getDuesBoard } from '../api/dues';
 import { getMealBoard } from '../api/meals';
 import { getCurrentWeekly, getRecentNotices } from '../api/notices';
+import { getSpecialBoard } from '../api/special';
 import Icon, { type IconName } from '../components/Icons';
 import MemberCard from '../components/MemberDues';
+import SpecialMemberCard from '../components/SpecialMember';
 import NoticeLine from '../components/NoticeLine';
 import { useAuth } from '../contexts/auth';
 import { useCanMeals, useMyInfo } from '../hooks/useMyInfo';
@@ -31,6 +33,20 @@ function MyDues({ name }: { name: string }) {
           return <div key={kind} className="dues-entry"><span className="dues-who">{label}</span>{paid ? <b>{won(paid)}</b> : <span className="dues-label">아직</span>}</div>;
         })}
       </div>
+    </section>
+  );
+}
+
+/** 내 특별회비. 이번 회기에 작정한 사람에게만 보인다. */
+function MySpecial({ name }: { name: string }) {
+  const term = termOf(todayIso());
+  const board = useQuery({ queryKey: ['dues', 'special', term], queryFn: () => getSpecialBoard(term) });
+  const me = board.data?.members.find(m => m.name.toLowerCase() === name.toLowerCase());
+  if (!board.data || !me?.pledge) return null;
+  return (
+    <section className="block">
+      <h2 className="section-title">내 특별회비</h2>
+      <div className="list-card"><SpecialMemberCard member={me} deposits={board.data.deposits} /></div>
     </section>
   );
 }
@@ -62,7 +78,7 @@ export default function HomePage() {
     ...(can(user, 'LIVING_BOX') ? [{ path: '/livingbox', label: '리빙박스', icon: 'box' as const }] : []),
     ...(canMembers(user) ? [{ path: '/members', label: '회원관리', icon: 'people' as const }] : []),
     { path: '/prayers', label: '기도제목', icon: 'heart' as const },
-    ...(canDues(user) ? [{ path: '/dues', label: '기관회비', icon: 'card' as const }] : []),
+    ...(canDues(user) ? [{ path: '/dues', label: '기관회비', icon: 'card' as const }, { path: '/special', label: '특별회비', icon: 'gift' as const }] : []),
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];
@@ -99,6 +115,7 @@ export default function HomePage() {
       </section>
 
       {user && <MyDues name={user.name} />}
+      {user && <MySpecial name={user.name} />}
 
       {canNotices && (
         <>

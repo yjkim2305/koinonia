@@ -28,6 +28,7 @@ const baseItems: MenuItem[] = [
   { id: 'members', path: '/members', label: '회원관리', icon: 'people' },
   { id: 'prayers', path: '/prayers', label: '기도제목', icon: 'heart' },
   { id: 'dues', path: '/dues', label: '기관회비', icon: 'card' },
+  { id: 'special', path: '/special', label: '특별회비', icon: 'gift' },
   { id: 'ledger', path: '/dues/ledger', label: '회계 장부', icon: 'card', unlisted: true },
   { id: 'bible', path: '/bible', label: '성경', icon: 'book' },
   { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check' },
@@ -56,7 +57,7 @@ export default function Layout() {
     tabs.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [pathname]);
   const canMeals = useCanMeals();
-  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', !canMembers(user) && 'members', !canDues(user) && 'dues'];
+  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', !canMembers(user) && 'members', ...(canDues(user) ? [] : ['dues', 'special'])];
   const items = [...baseItems.filter(i => !i.unlisted && !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
   const current = [...baseItems, adminItem].find(i => i.path === pathname) ?? baseItems.find(i => isItemActive(i.path, pathname));
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다

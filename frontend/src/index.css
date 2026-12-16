@@ -3585,6 +3585,11 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .dues-already b { color: var(--ink-500); font-weight: 500; }
 .dues-already b.done { color: var(--brand-700); font-weight: 700; }
 .dues-form .segment button { height: 44px; padding: 0 2px; font-size: 13px; white-space: nowrap; }
+.special-meter { display: block; margin: 0; }
+.special-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 12px; color: var(--ink-500); }
+.special-sums > span { display: flex; flex-direction: column; gap: 2px; }
+.special-sums b { font-size: 14px; color: var(--ink-900); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.special-places { margin-bottom: 12px; }
 .dues-ledger-link { display: flex; align-items: center; gap: 10px; min-height: 52px; margin-bottom: 12px; padding: 0 16px; color: var(--ink-900); font-size: 15px; text-decoration: none; }
 .list-card.dues-ledger-link > * { border-top: 0; }
 .dues-ledger-link .dues-label { margin-left: auto; }

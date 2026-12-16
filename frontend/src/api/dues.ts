@@ -34,18 +34,21 @@ export async function getDuesBoard(term: number): Promise<DuesBoard> {
 }
 
 /** 전체 계좌번호. 부를 때마다 DB 에 누가 봤는지 남는다. 캐시에 두지 않는다. */
-export async function getDuesAccountNumber(): Promise<string> {
-  const { data, error } = await supabase.rpc('dues_account_number');
+export async function accountNumber(fn: 'dues_account_number' | 'special_account_number'): Promise<string> {
+  const { data, error } = await supabase.rpc(fn);
   if (error) throw fromPostgrestError(error);
   return data as string;
 }
 
-export async function saveDuesAccount(a: DuesAccountInput): Promise<void> {
-  const { data, error } = await supabase.rpc('dues_account_save', { p_bank: a.bank, p_number: a.number, p_holder: a.holder, p_password: a.password });
+export async function saveAccount(fn: 'dues_account_save' | 'special_account_save', a: DuesAccountInput): Promise<void> {
+  const { data, error } = await supabase.rpc(fn, { p_bank: a.bank, p_number: a.number, p_holder: a.holder, p_password: a.password });
   if (error?.code === '23514') throw new ApiError(400, { code: 'INVALID_INPUT', message: '은행, 계좌번호, 예금주를 다시 확인해 주세요.' });
   if (error) throw fromPostgrestError(error);
   if (!data) throw new ApiError(400, { code: 'INVALID_CREDENTIALS', message: '비밀번호가 올바르지 않아요.' });
 }
+
+export const getDuesAccountNumber = () => accountNumber('dues_account_number');
+export const saveDuesAccount = (a: DuesAccountInput) => saveAccount('dues_account_save', a);
 
 /** monthly 가 0 이면 작정을 지운다. */
 export async function savePledge({ term, memberId, monthly }: { term: number; memberId: number; monthly: number }): Promise<void> {
