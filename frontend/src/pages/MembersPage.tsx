@@ -11,6 +11,7 @@ import { useMemberMutation, useMembers } from '../hooks/useMembers';
 import { ALL_DEPTS, daysToBirthday, digits, groupByDept, isDeptLocked, matchMember, NO_DEPT, parseBirthday } from '../lib/members';
 import { CARE_DEPTS } from '../lib/titles';
 import { todayIso } from '../lib/weekly';
+import { mapUrl } from '../utils/map';
 
 const BIRTHDAY_DAYS = 14; // 이 안에 생일이면 목록에 표시한다
 
@@ -126,7 +127,7 @@ function MemberItem({ member: m, today, open, onToggle, onEdit }: {
           )}
           <div className="contact-actions">
             {tel && <a className="btn btn-secondary" href={`sms:${tel}`}>문자</a>}
-            {m.address && <a className="btn btn-secondary" href={`https://map.naver.com/p/search/${encodeURIComponent(m.address)}`} target="_blank" rel="noreferrer">지도</a>}
+            {m.address && <a className="btn btn-secondary" href={mapUrl(m.address)} target="_blank" rel="noreferrer">지도</a>}
             <button type="button" className="btn btn-secondary" onClick={onEdit}>수정</button>
           </div>
         </div>
