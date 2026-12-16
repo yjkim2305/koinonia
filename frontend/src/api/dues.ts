@@ -16,7 +16,7 @@ export interface DuesBoard {
   transfers: DuesTransfer[];
 }
 export type EntryKind = 'deposits' | 'transfers';
-export interface EntryInput { date: string; amount: number; note: string; memberId?: number; kind?: DepositKind } // memberId, kind 는 입금만
+export interface EntryInput { date: string; amount: number; note: string; memberId?: number | null; name?: string; kind?: DepositKind } // 뒤의 셋은 입금만. 회원이 아니면 memberId 는 null, name 에 이름
 
 /** RLS 에 막히거나 이미 지워졌으면 오류 없이 0행이 바뀐다 → 실패로 알린다. */
 export function requireRow({ data, error }: { data: unknown[] | null; error: { message: string; code?: string } | null }): void {
@@ -50,25 +50,21 @@ export async function saveAccount(fn: 'dues_account_save' | 'special_account_sav
 export const getDuesAccountNumber = () => accountNumber('dues_account_number');
 export const saveDuesAccount = (a: DuesAccountInput) => saveAccount('dues_account_save', a);
 
-/** monthly 가 0 이면 작정을 지운다. */
-export async function savePledge({ term, memberId, monthly }: { term: number; memberId: number; monthly: number }): Promise<void> {
-  const table = supabase.from('dues_pledges');
-  requireRow(await (monthly > 0
-    ? table.upsert({ term, member_id: memberId, monthly }).select('term')
-    : table.delete().eq('term', term).eq('member_id', memberId).select('term')));
-}
+export interface PledgeInput { term: number; rows: { memberId: number; monthly: number }[] }
 
-/** 여러 명의 작정액을 한 번에. monthly 가 0 인 사람은 작정을 지운다. */
-export async function savePledges({ term, rows }: { term: number; rows: { memberId: number; monthly: number }[] }): Promise<void> {
-  const table = () => supabase.from('dues_pledges');
+/** 여러 명의 월 작정액을 한 번에. monthly 가 0 인 사람은 작정을 지운다. */
+export async function savePledgesTo(name: 'dues_pledges' | 'special_pledges', { term, rows }: PledgeInput): Promise<void> {
+  const table = () => supabase.from(name);
   const set = rows.filter(r => r.monthly > 0).map(r => ({ term, member_id: r.memberId, monthly: r.monthly }));
   const clear = rows.filter(r => r.monthly === 0).map(r => r.memberId);
   if (set.length) requireRow(await table().upsert(set).select('term'));
   if (clear.length) requireRow(await table().delete().eq('term', term).in('member_id', clear).select('term'));
 }
 
+export const savePledges = (v: PledgeInput) => savePledgesTo('dues_pledges', v);
+
 export async function saveEntry({ kind, id, input }: { kind: EntryKind; id: number | null; input: EntryInput }): Promise<void> {
-  const row = { date: input.date, amount: input.amount, note: input.note.trim(), ...(input.memberId && { member_id: input.memberId }), ...(input.kind && { kind: input.kind }) };
+  const row = { date: input.date, amount: input.amount, note: input.note.trim(), ...(input.memberId !== undefined && { member_id: input.memberId }), ...(input.name && { name: input.name }), ...(input.kind && { kind: input.kind }) };
   const table = supabase.from(`dues_${kind}`);
   requireRow(await (id === null ? table.insert(row) : table.update(row).eq('id', id)).select('id'));
 }

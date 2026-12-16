@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 18개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 19개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비, 특별회비 월별 납부)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/18 living_box ─────
+-- ───── 1/19 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/18 living_box_no_qty ─────
+-- ───── 2/19 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/18 living_box_view ─────
+-- ───── 3/19 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/18 members ─────
+-- ───── 4/19 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/18 members_admin ─────
+-- ───── 5/19 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/18 members_prayer ─────
+-- ───── 6/19 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/18 member_birthdays ─────
+-- ───── 7/19 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/18 members_birthday_fill ─────
+-- ───── 8/19 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/18 members_permission ─────
+-- ───── 9/19 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/18 members_assign_dept ─────
+-- ───── 10/19 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,7 +350,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/18 prayers_permission ─────
+-- ───── 11/19 prayers_permission ─────
 do $step$ begin
 if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
@@ -416,7 +416,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 12/18 prayers_own ─────
+-- ───── 12/19 prayers_own ─────
 do $step$ begin
 if true then
 execute $body$
@@ -459,7 +459,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 13/18 dues ─────
+-- ───── 13/19 dues ─────
 do $step$ begin
 if to_regclass('public.dues_deposits') is null then
 execute $body$
@@ -577,7 +577,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 14/18 dues_account_guard ─────
+-- ───── 14/19 dues_account_guard ─────
 do $step$ begin
 if to_regprocedure('public.dues_account_number()') is null then
 execute $body$
@@ -688,7 +688,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 15/18 dues_thanks_offering ─────
+-- ───── 15/19 dues_thanks_offering ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'dues_deposits' and column_name = 'kind') then
@@ -700,7 +700,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 16/18 dues_board_private ─────
+-- ───── 16/19 dues_board_private ─────
 do $step$ begin
 if true then
 execute $body$
@@ -735,7 +735,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 17/18 dues_ledger ─────
+-- ───── 17/19 dues_ledger ─────
 do $step$ begin
 if to_regclass('public.dues_ledger') is null then
 execute $body$
@@ -796,7 +796,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 18/18 special_dues ─────
+-- ───── 18/19 special_dues ─────
 do $step$ begin
 if to_regclass('public.special_pledges') is null then
 execute $body$
@@ -958,6 +958,50 @@ end $$;
 
 revoke execute on function private.log_special_account(text, text), public.special_account_number(), public.special_account_save(text, text, text, text), public.special_board(int) from public, anon, authenticated;
 grant execute on function public.special_account_number(), public.special_account_save(text, text, text, text), public.special_board(int) to authenticated;
+$body$;
+end if;
+end $step$;
+
+-- ───── 19/19 special_monthly ─────
+do $step$ begin
+if not exists (select 1 from information_schema.columns
+                where table_schema = 'public' and table_name = 'special_deposits' and column_name = 'kind') then
+execute $body$
+-- 작정은 기관회비처럼 월 작정액이다. 입금은 특별회비(SPECIAL)와 다른 용도(OTHER, 용도는 note)로 나눈다.
+-- 회원이 아닌 사람의 입금은 member_id 없이 이름만 적는다.
+alter table public.special_pledges rename column amount to monthly;
+alter table public.special_deposits add column kind text not null default 'SPECIAL' check (kind in ('SPECIAL', 'OTHER'));
+alter table public.special_deposits add check (char_length(trim(name)) between 1 and 40);
+grant insert (name, kind), update (name, kind) on public.special_deposits to authenticated;
+-- 기관회비 입금도 회원이 아닌 사람은 이름만 적는다.
+alter table public.dues_deposits add check (char_length(trim(name)) between 1 and 40);
+grant insert (name), update (name) on public.dues_deposits to authenticated;
+
+create or replace function public.special_board(p_term int) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  d0    date := make_date(p_term - 1, 12, 1);
+  d1    date := make_date(p_term, 12, 1);
+  every boolean := private.can_dues();
+  mine  bigint := (select id from public.members where profile_id = auth.uid());
+begin
+  if not private.is_active() then
+    raise exception '로그인이 필요합니다.' using hint = 'UNAUTHORIZED', errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'canEdit', every,
+    'account', (select jsonb_build_object('bank', a.bank, 'holder', a.holder,
+                  'masked', regexp_replace(a.number, '[0-9](?=([^0-9]*[0-9]){4})', '*', 'g')) from public.special_account a where every),
+    'carry', case when every then (select coalesce(sum(amount), 0) from public.special_deposits where date < d0)
+           - (select coalesce(sum(amount), 0) from public.special_expenses where date < d0) else 0 end,
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'monthly', p.monthly) order by m.name), '[]')
+                  from public.members m left join public.special_pledges p on p.member_id = m.id and p.term = p_term
+                 where every or m.id = mine),
+    'deposits', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'memberId', x.member_id, 'name', x.name, 'kind', x.kind, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
+                   from public.special_deposits x where x.date >= d0 and x.date < d1 and (every or x.member_id = mine)),
+    'expenses', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'place', x.place, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
+                   from public.special_expenses x where x.date >= d0 and x.date < d1 and every));
+end $$;
 $body$;
 end if;
 end $step$;

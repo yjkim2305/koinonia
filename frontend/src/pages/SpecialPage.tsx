@@ -5,92 +5,49 @@ import { canDues } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import {
   deleteSpecialEntry, getSpecialAccountNumber, getSpecialBoard, saveSpecialAccount, saveSpecialEntry, saveSpecialPledges,
-  type SpecialBoard, type SpecialDeposit, type SpecialExpense, type SpecialMember,
+  type SpecialBoard, type SpecialDeposit, type SpecialExpense, type SpecialKind,
 } from '../api/special';
 import AccountCard from '../components/AccountCard';
 import { FormActions, MoneyInput, TermNav } from '../components/DuesForm';
-import SpecialMemberCard from '../components/SpecialMember';
+import MemberList from '../components/MemberList';
+import NamePicker from '../components/NamePicker';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
 import { useDuesMutation } from '../hooks/useDuesMutation';
 import { sum, termOf, termRange, won } from '../lib/dues';
 import { shortDate, todayIso } from '../lib/weekly';
 
-const RECENT = 10; // 내역은 처음에 이만큼만 보인다
-const paidBy = (deposits: SpecialDeposit[], id: number) => sum(deposits.filter(d => d.memberId === id));
+const RECENT = 5; // 내역은 처음에 이만큼만 보인다
+const KINDS: { kind: SpecialKind; label: string }[] = [{ kind: 'SPECIAL', label: '특별회비' }, { kind: 'OTHER', label: '다른 용도' }];
+const ofKind = (deposits: SpecialDeposit[], kind: SpecialKind) => deposits.filter(d => d.kind === kind);
 
-/** 작정, 납부, 사용, 남은 돈 */
+/** 작정 대비 납부, 다른 용도 입금, 사용, 남은 돈. 비율은 특별회비 입금만 센다. */
 function Summary({ board }: { board: SpecialBoard }) {
-  const pledged = board.members.reduce((t, m) => t + (m.pledge ?? 0), 0);
-  const paid = sum(board.deposits);
+  const pledged = board.members.reduce((t, m) => t + (m.monthly ?? 0), 0) * 12;
+  const paid = sum(ofKind(board.deposits, 'SPECIAL'));
+  const all = sum(board.deposits);
   const used = sum(board.expenses);
   const ratio = pledged ? Math.min(1, paid / pledged) * 100 : 0;
   const percent = Math.floor(ratio);
   return (
     <section className="list-card">
       <div className="dues-budget">
-        <span className="dues-label">작정한 금액</span>
+        <span className="dues-label">1년 작정 금액 (월 작정액 × 12개월)</span>
         <strong className="dues-hero">{won(pledged)}</strong>
         <div className="dues-meter" role="meter" aria-label="작정 대비 납부" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
           <span style={{ width: `${ratio}%` }} />
         </div>
-        <span className="dues-label">{pledged ? `${percent}% 납부했어요.` : '회원별 작정액을 적으면 납부 비율이 나와요.'}</span>
+        <dl className="dues-kinds">
+          <div><dt>특별회비</dt><dd>{pledged > 0 && <span>{percent}%</span>}{won(paid)}</dd></div>
+          <div><dt>다른 용도 입금</dt><dd>{won(all - paid)}</dd></div>
+        </dl>
       </div>
       <dl className="dues-totals">
-        <div><dt>납부</dt><dd>{won(paid)}</dd></div>
+        <div><dt>모두 입금</dt><dd>{won(all)}</dd></div>
         <div><dt>사용</dt><dd>{used > 0 && '−'}{won(used)}</dd></div>
-        <div><dt>남은 돈</dt><dd>{won(board.carry + paid - used)}</dd></div>
+        <div><dt>남은 돈</dt><dd>{won(board.carry + all - used)}</dd></div>
       </dl>
       {board.carry !== 0 && <p className="dues-carry">남은 돈에는 지난 회기에서 넘어온 {won(board.carry)}이 들어 있어요.</p>}
-    </section>
-  );
-}
-
-/** 모든 회원의 작정액을 한 번에 적는다. 바꾼 사람만 저장한다. */
-function PledgeTable({ members, term, onClose }: { members: SpecialMember[]; term: number; onClose: () => void }) {
-  const [edits, setEdits] = useState<Record<number, number>>({});
-  const save = useDuesMutation(saveSpecialPledges);
-  const valueOf = (m: SpecialMember) => edits[m.id] ?? m.pledge ?? 0;
-  const rows = members.filter(m => valueOf(m) !== (m.pledge ?? 0)).map(m => ({ memberId: m.id, amount: valueOf(m) }));
-  return (
-    <form className="dues-form" onSubmit={e => { e.preventDefault(); save.mutate({ term, rows }, { onSuccess: onClose }); }}>
-      <span className="dues-label">{term}년 회기에 내기로 한 전체 금액(원)이에요. 비우면 작정을 지워요.</span>
-      {members.map(m => (
-        <div key={m.id} className="form-group dues-pledge">
-          <label htmlFor={`s-pledge-${m.id}`}>{m.name}</label>
-          <MoneyInput id={`s-pledge-${m.id}`} placeholder="작정 전" value={valueOf(m)} onChange={n => setEdits({ ...edits, [m.id]: n })} />
-        </div>
-      ))}
-      <span className="dues-label">합계 <b>{won(members.reduce((t, m) => t + valueOf(m), 0))}</b></span>
-      <FormActions pending={save.isPending} disabled={!rows.length} error={save.error} onCancel={onClose} />
-    </form>
-  );
-}
-
-function MemberList({ board, term }: { board: SpecialBoard; term: number }) {
-  const [editing, setEditing] = useState(false);
-  const [filter, setFilter] = useState('all');
-  const pledged = board.members.filter(m => m.pledge);
-  const unpaid = pledged.filter(m => paidBy(board.deposits, m.id) < m.pledge!);
-  const shown = filter === 'all' ? board.members : filter === 'pledged' ? pledged : unpaid;
-  return (
-    <section className="block">
-      <div className="block-head">
-        <h2 className="section-title">회원별 작정·납부</h2>
-        {board.canEdit && board.members.length > 0 && !editing && <button type="button" className="prayer-copy" onClick={() => setEditing(true)}>작정액 입력</button>}
-      </div>
-      {editing && <div className="list-card dues-pledges"><PledgeTable members={board.members} term={term} onClose={() => setEditing(false)} /></div>}
-      {pledged.length > 0 && (
-        <select className="dues-filter" aria-label="볼 회원" value={filter} onChange={e => setFilter(e.target.value)}>
-          <option value="all">모든 회원 ({board.members.length}명)</option>
-          <option value="pledged">작정한 회원 ({pledged.length}명)</option>
-          <option value="unpaid">다 안 낸 회원 ({unpaid.length}명)</option>
-        </select>
-      )}
-      <div className="list-card">
-        {shown.length === 0 && <div className="list-empty">{board.members.length ? '해당하는 회원이 없어요.' : '아직 등록된 회원이 없어요.'}</div>}
-        {shown.map(m => <SpecialMemberCard key={m.id} member={m} deposits={board.deposits} />)}
-      </div>
     </section>
   );
 }
@@ -104,28 +61,35 @@ function EntryForm({ entry, kind, board, term, onClose }: { entry: Entry | null;
   const range = termRange(term);
   const today = todayIso();
   const deposit = entry && 'memberId' in entry ? entry : null;
-  const gone = !!deposit && deposit.memberId === null; // 회원 명단에서 지워진 사람의 입금
-  const [memberId, setMemberId] = useState(deposit?.memberId ?? 0);
+  const [name, setName] = useState(board.members.find(m => m.id === deposit?.memberId)?.name ?? deposit?.name ?? '');
+  const [type, setType] = useState<SpecialKind>(deposit?.kind ?? 'SPECIAL');
   const [place, setPlace] = useState(entry && 'place' in entry ? entry.place : '');
   const [amount, setAmount] = useState(entry?.amount ?? 0);
   const [date, setDate] = useState(entry?.date ?? (termOf(today) === term ? today : range.from));
   const [note, setNote] = useState(entry?.note ?? '');
   const save = useDuesMutation(saveSpecialEntry);
   const remove = useDuesMutation(deleteSpecialEntry);
-  const member = board.members.find(m => m.id === memberId);
-  const paid = paidBy(board.deposits, memberId);
+  const member = board.members.find(m => m.name === name.trim()); // 명단에 없으면 적은 이름 그대로 저장한다
+  const paid = sum(ofKind(board.deposits, 'SPECIAL').filter(d => d.memberId === member?.id && d.date.slice(0, 7) === date.slice(0, 7)));
+  const ready = !!amount && (kind === 'expenses' ? !!place.trim() : !!name.trim() && (type === 'SPECIAL' || !!note.trim()));
+
+  const pick = (nextName: string, nextType: SpecialKind) => {
+    setName(nextName);
+    setType(nextType);
+    if (!entry) setAmount(nextType === 'SPECIAL' ? board.members.find(m => m.name === nextName.trim())?.monthly ?? 0 : 0); // 특별회비는 보통 작정액만큼 낸다
+  };
 
   const submit = () => {
     const common = { date, amount, note: note.trim() };
     save.mutate({
       id: entry?.id ?? null,
       entry: kind === 'deposits'
-        ? { table: 'special_deposits', row: { ...common, member_id: memberId || undefined } }
+        ? { table: 'special_deposits', row: { ...common, kind: type, member_id: member?.id ?? null, name: name.trim() } }
         : { table: 'special_expenses', row: { ...common, place: place.trim() } },
     }, {
       onSuccess: () => {
         if (entry) return onClose();
-        setMemberId(0);
+        setName('');
         setPlace('');
         setAmount(0);
         setNote('');
@@ -140,20 +104,21 @@ function EntryForm({ entry, kind, board, term, onClose }: { entry: Entry | null;
   return (
     <form className="dues-form" onSubmit={e => { e.preventDefault(); submit(); }}>
       {kind === 'deposits' ? (
-        <div className="form-group">
-          <label htmlFor="s-member">회원</label>
-          <select id="s-member" value={memberId || ''} onChange={e => setMemberId(Number(e.target.value))} required={!gone}>
-            <option value="">{gone ? `${deposit.name} (명단에 없음)` : '골라 주세요'}</option>
-            {board.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-          {!entry && member && (
-            <ul className="dues-already" aria-label="지금까지 작정과 납부">
-              <li><span>작정</span><b>{member.pledge ? won(member.pledge) : '작정 전'}</b></li>
-              <li><span>지금까지 납부</span><b className={paid ? 'done' : undefined}>{won(paid)}</b></li>
-              {!!member.pledge && <li><span>남은 금액</span><b>{won(Math.max(0, member.pledge - paid))}</b></li>}
-            </ul>
-          )}
-        </div>
+        <>
+          <div className="segment" role="group" aria-label="입금 종류">
+            {KINDS.map(k => <button key={k.kind} type="button" aria-pressed={type === k.kind} onClick={() => pick(name, k.kind)}>{k.label}</button>)}
+          </div>
+          <div className="form-group">
+            <label htmlFor="s-name">낸 사람</label>
+            <NamePicker id="s-name" names={board.members.map(m => m.name)} value={name} onChange={n => pick(n, type)} />
+            {!entry && member && type === 'SPECIAL' && (
+              <ul className="dues-already" aria-label="작정과 이 달 입금">
+                <li><span>월 작정</span><b>{member.monthly ? won(member.monthly) : '작정 전'}</b></li>
+                <li><span>{Number(date.slice(5, 7))}월 입금한 특별회비</span><b className={paid ? 'done' : undefined}>{paid ? `✓ ${won(paid)}` : '아직'}</b></li>
+              </ul>
+            )}
+          </div>
+        </>
       ) : (
         <div className="form-group">
           <label htmlFor="s-place">사용한 기관</label>
@@ -172,10 +137,10 @@ function EntryForm({ entry, kind, board, term, onClose }: { entry: Entry | null;
         </div>
       </div>
       <div className="form-group">
-        <label htmlFor={`s-note-${kind}`}>{kind === 'deposits' ? '메모 (선택)' : '사용 내용 (선택)'}</label>
+        <label htmlFor={`s-note-${kind}`}>{kind === 'expenses' ? '사용 내용 (선택)' : type === 'OTHER' ? '용도' : '메모 (선택)'}</label>
         <input id={`s-note-${kind}`} type="text" value={note} maxLength={100} onChange={e => setNote(e.target.value)} autoComplete="off" />
       </div>
-      <FormActions pending={save.isPending || remove.isPending} disabled={!amount || (kind === 'expenses' && !place.trim())} error={save.error ?? remove.error} onCancel={onClose}
+      <FormActions pending={save.isPending || remove.isPending} disabled={!ready} error={save.error ?? remove.error} onCancel={onClose}
         onDelete={entry ? () => void confirmRemove(entry) : undefined} />
     </form>
   );
@@ -215,7 +180,7 @@ function EntryList({ title, kind, board, term }: { title: string; kind: Kind; bo
         {shown.map(e => editing === e.id ? form(e) : (
           <button key={e.id} type="button" className="dues-entry" onClick={() => setEditing(e.id)}>
             <span className="dues-date">{shortDate(e.date)}</span>
-            <span className="dues-who">{'place' in e ? e.place : e.name}{e.note && <span className="dues-label">{e.note}</span>}</span>
+            <span className="dues-who">{'place' in e ? e.place : e.name}{'kind' in e && <span className="dues-label">{KINDS.find(k => k.kind === e.kind)?.label}</span>}{e.note && <span className="dues-label">{e.note}</span>}</span>
             <b>{won(e.amount)}</b>
           </button>
         ))}
@@ -244,10 +209,10 @@ export default function SpecialPage() {
       {b && (
         <div key={term}>
           <Summary board={b} />
-          <AccountCard account={b.account} canEdit={b.canEdit} getNumber={getSpecialAccountNumber} saveAccount={saveSpecialAccount} />
           <EntryList title="사용 내역" kind="expenses" board={b} term={term} />
-          <MemberList board={b} term={term} />
           <EntryList title="입금 내역" kind="deposits" board={b} term={term} />
+          <AccountCard account={b.account} canEdit={b.canEdit} getNumber={getSpecialAccountNumber} saveAccount={saveSpecialAccount} />
+          <MemberList title="월별 특별회비 납부 현황" members={b.members} deposits={ofKind(b.deposits, 'SPECIAL')} term={term} canEdit={b.canEdit} savePledges={saveSpecialPledges} />
         </div>
       )}
     </div>

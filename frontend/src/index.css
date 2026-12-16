@@ -3585,10 +3585,9 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .dues-already b { color: var(--ink-500); font-weight: 500; }
 .dues-already b.done { color: var(--brand-700); font-weight: 700; }
 .dues-form .segment button { height: 44px; padding: 0 2px; font-size: 13px; white-space: nowrap; }
-.special-meter { display: block; margin: 0; }
-.special-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 12px; color: var(--ink-500); }
-.special-sums > span { display: flex; flex-direction: column; gap: 2px; }
-.special-sums b { font-size: 14px; color: var(--ink-900); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.name-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 212px; margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.name-options button { min-height: 44px; padding: 0 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink-900); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.name-options button[aria-pressed="true"] { border-color: var(--brand-400); background: var(--brand-100); }
 .special-places { margin-bottom: 12px; }
 .dues-ledger-link { display: flex; align-items: center; gap: 10px; min-height: 52px; margin-bottom: 12px; padding: 0 16px; color: var(--ink-900); font-size: 15px; text-decoration: none; }
 .list-card.dues-ledger-link > * { border-top: 0; }

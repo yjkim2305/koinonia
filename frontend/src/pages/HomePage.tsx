@@ -8,7 +8,6 @@ import { getCurrentWeekly, getRecentNotices } from '../api/notices';
 import { getSpecialBoard } from '../api/special';
 import Icon, { type IconName } from '../components/Icons';
 import MemberCard from '../components/MemberDues';
-import SpecialMemberCard from '../components/SpecialMember';
 import NoticeLine from '../components/NoticeLine';
 import { useAuth } from '../contexts/auth';
 import { useCanMeals, useMyInfo } from '../hooks/useMyInfo';
@@ -27,7 +26,7 @@ function MyDues({ name }: { name: string }) {
     <section className="block">
       <h2 className="section-title">내 기관회비</h2>
       <div className="list-card">
-        <MemberCard d={memberDues(me, board.data.deposits, due)} month={month} due={due} />
+        <MemberCard d={memberDues(me, ofKind(board.data.deposits, 'DUES'), due)} month={month} due={due} />
         {OFFERINGS.map(({ kind, label }) => {
           const paid = sum(ofKind(board.data.deposits, kind).filter(d => d.memberId === me.id));
           return <div key={kind} className="dues-entry"><span className="dues-who">{label}</span>{paid ? <b>{won(paid)}</b> : <span className="dues-label">아직</span>}</div>;
@@ -42,11 +41,12 @@ function MySpecial({ name }: { name: string }) {
   const term = termOf(todayIso());
   const board = useQuery({ queryKey: ['dues', 'special', term], queryFn: () => getSpecialBoard(term) });
   const me = board.data?.members.find(m => m.name.toLowerCase() === name.toLowerCase());
-  if (!board.data || !me?.pledge) return null;
+  if (!board.data || !me?.monthly) return null;
+  const { month, due } = termProgress(term);
   return (
     <section className="block">
       <h2 className="section-title">내 특별회비</h2>
-      <div className="list-card"><SpecialMemberCard member={me} deposits={board.data.deposits} /></div>
+      <div className="list-card"><MemberCard d={memberDues(me, board.data.deposits.filter(d => d.kind === 'SPECIAL'), due)} month={month} due={due} /></div>
     </section>
   );
 }

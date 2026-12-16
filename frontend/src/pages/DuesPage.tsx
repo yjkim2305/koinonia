@@ -4,18 +4,19 @@ import { useQuery } from '@tanstack/react-query';
 import { canDues } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import {
-  deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledge, savePledges,
+  deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledges,
   type DuesBoard, type DepositKind, type DuesDeposit, type DuesMember, type DuesTransfer,
 } from '../api/dues';
 import AccountCard from '../components/AccountCard';
 import { FormActions, MoneyInput, TermNav } from '../components/DuesForm';
 import Icon from '../components/Icons';
-import MemberCard from '../components/MemberDues';
+import MemberList from '../components/MemberList';
+import NamePicker from '../components/NamePicker';
 import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
 import { useDuesMutation } from '../hooks/useDuesMutation';
 import {
-  KINDS, kindLabel, memberDues, monthlyTotals, OFFERINGS, ofKind, shortWon, sum, TERM_MONTHS, termOf, termProgress, termRange, won,
+  KINDS, kindLabel, monthlyTotals, OFFERINGS, ofKind, shortWon, sum, TERM_MONTHS, termOf, termProgress, termRange, won,
 } from '../lib/dues';
 import { shortDate, todayIso } from '../lib/weekly';
 
@@ -83,113 +84,6 @@ function MonthlyChart({ deposits, month }: { deposits: DuesDeposit[]; month: num
   );
 }
 
-function PledgeForm({ member, term, onClose }: { member: DuesMember; term: number; onClose: () => void }) {
-  const [monthly, setMonthly] = useState(member.monthly ?? 0);
-  const save = useDuesMutation(savePledge);
-  return (
-    <form className="dues-form" onSubmit={e => { e.preventDefault(); save.mutate({ term, memberId: member.id, monthly }, { onSuccess: onClose }); }}>
-      <div className="form-group">
-        <label htmlFor="d-pledge">{member.name} 월 작정액 (원)</label>
-        <MoneyInput id="d-pledge" value={monthly} onChange={setMonthly} autoFocus />
-      </div>
-      {!!member.monthly && !monthly && <span className="dues-label">비워서 저장하면 작정을 지워요.</span>}
-      <FormActions pending={save.isPending} disabled={monthly === (member.monthly ?? 0)} error={save.error} onCancel={onClose} />
-    </form>
-  );
-}
-
-/** 모든 회원의 월 작정액을 한 번에 적는다. 바꾼 사람만 저장한다. */
-function PledgeTable({ members, term, onClose }: { members: DuesMember[]; term: number; onClose: () => void }) {
-  const [edits, setEdits] = useState<Record<number, number>>({});
-  const save = useDuesMutation(savePledges);
-  const valueOf = (m: DuesMember) => edits[m.id] ?? m.monthly ?? 0;
-  const rows = members.filter(m => valueOf(m) !== (m.monthly ?? 0)).map(m => ({ memberId: m.id, monthly: valueOf(m) }));
-  const total = members.reduce((t, m) => t + valueOf(m), 0);
-  return (
-    <form className="dues-form" onSubmit={e => { e.preventDefault(); save.mutate({ term, rows }, { onSuccess: onClose }); }}>
-      <span className="dues-label">{term}년 회기에 한 달마다 내기로 한 금액(원)이에요. 비우면 작정을 지워요.</span>
-      {members.map(m => (
-        <div key={m.id} className="form-group dues-pledge">
-          <label htmlFor={`d-pledge-${m.id}`}>{m.name}</label>
-          <MoneyInput id={`d-pledge-${m.id}`} placeholder="작정 전" value={valueOf(m)} onChange={n => setEdits({ ...edits, [m.id]: n })} />
-        </div>
-      ))}
-      <span className="dues-label">합계 <b>월 {won(total)}</b> · 1년 {won(total * 12)}</span>
-      <FormActions pending={save.isPending} disabled={!rows.length} error={save.error} onCancel={onClose} />
-    </form>
-  );
-}
-
-/** 회원별 납부 현황. 접힌 줄에 열두 달과 안 낸 달이 보이고, 누르면 그 사람의 상세가 펼쳐진다. */
-function MemberList({ board, term }: { board: DuesBoard; term: number }) {
-  const [editing, setEditing] = useState<number | 'all' | null>(null);
-  const [filter, setFilter] = useState('all'); // 'all' | 'late' | 달(그 달을 안 낸 사람)
-  const { month, due } = termProgress(term);
-  const rows = board.members.map(m => memberDues(m, board.deposits, due));
-  const pledged = rows.filter(d => d.member.monthly);
-  const unpaid = (m: number) => pledged.filter(d => d.months[TERM_MONTHS.indexOf(m)].filled < d.member.monthly!);
-  const late = rows.filter(d => d.behind.length);
-  const shown = filter === 'all' ? rows : filter === 'late' ? late : unpaid(Number(filter));
-  const started = TERM_MONTHS.slice(0, month !== null ? due + 1 : due);
-  return (
-    <section className="block">
-      <div className="block-head">
-        <h2 className="section-title">월별 회비 납부 현황</h2>
-        {board.canEdit && rows.length > 0 && editing !== 'all'
-          ? <button type="button" className="prayer-copy" onClick={() => setEditing('all')}>작정액 입력</button>
-          : <span className="dues-label">작정 {pledged.length}/{rows.length}명</span>}
-      </div>
-      {editing === 'all' && <div className="list-card dues-pledges"><PledgeTable members={board.members} term={term} onClose={() => setEditing(null)} /></div>}
-      {pledged.length > 0 && started.length > 0 && (
-        <select className="dues-filter" aria-label="볼 회원" value={filter} onChange={e => setFilter(e.target.value)}>
-          <option value="all">모든 회원 ({rows.length}명)</option>
-          <option value="late">밀린 회원 ({late.length}명)</option>
-          {started.map(m => <option key={m} value={m}>{m}월 다 안 낸 회원 ({unpaid(m).length}명)</option>)}
-        </select>
-      )}
-      <div className="list-card">
-        {shown.length === 0 && <div className="list-empty">{rows.length ? '해당하는 회원이 없어요.' : '아직 등록된 회원이 없어요.'}</div>}
-        {shown.map(d => {
-          const m = d.member;
-          if (editing === m.id) return <PledgeForm key={m.id} member={m} term={term} onClose={() => setEditing(null)} />;
-          return <MemberCard key={m.id} d={d} month={month} due={due} onEdit={board.canEdit ? () => setEditing(m.id) : undefined} />;
-        })}
-      </div>
-      <div className="dues-legend">
-        <span><i className="dues-cell full" />냄</span>
-        <span><i className="dues-cell part" />일부만</span>
-        <span><i className="dues-cell late" />안 냄</span>
-        <span><i className="dues-cell" />아직</span>
-        {month !== null && <span><i className="dues-cell now" />이번 달</span>}
-      </div>
-      <p className="block-hint">이름을 누르면 달마다 낸 금액과 날짜가 나와요. 입금은 그 달 회비로 먼저 치고, 더 낸 돈은 안 낸 달부터 채운 뒤 다음 달로 넘겨요.</p>
-    </section>
-  );
-}
-
-/** 회원마다 상·하반기 감사예물을 얼마 냈는지 한 줄씩 */
-function OfferingList({ board }: { board: DuesBoard }) {
-  return (
-    <section className="block">
-      <div className="block-head"><h2 className="section-title">감사예물</h2></div>
-      <table className="list-card dues-offerings">
-        <thead><tr><th scope="col">회원</th><th scope="col">상반기</th><th scope="col">하반기</th></tr></thead>
-        <tbody>
-          {board.members.map(m => (
-            <tr key={m.id}>
-              <th scope="row">{m.name}</th>
-              {OFFERINGS.map(({ kind }) => {
-                const paid = sum(ofKind(board.deposits, kind).filter(d => d.memberId === m.id));
-                return <td key={kind}>{paid ? <b>{won(paid)}</b> : '아직'}</td>;
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
 /** 입금을 적을 때 고른 회원이 이미 낸 것: 그 달 회비, 상·하반기 감사예물. 두 번 적는 것을 막는다. */
 function PaidAlready({ deposits, date }: { deposits: DuesDeposit[]; date: string }) {
   const month = Number(date.slice(5, 7));
@@ -212,8 +106,7 @@ function EntryForm({ entry, members, deposits = [], term, onClose }: { entry: En
   const range = termRange(term);
   const today = todayIso();
   const deposit = entry && 'memberId' in entry ? entry : null;
-  const gone = !!deposit && deposit.memberId === null; // 회원 명단에서 지워진 사람의 입금
-  const [memberId, setMemberId] = useState(deposit?.memberId ?? 0);
+  const [name, setName] = useState(members?.find(m => m.id === deposit?.memberId)?.name ?? deposit?.name ?? '');
   const [kind, setKind] = useState<DepositKind>(deposit?.kind ?? 'DUES');
   const [amount, setAmount] = useState(entry?.amount ?? 0);
   const [date, setDate] = useState(entry?.date ?? (termOf(today) === term ? today : range.from));
@@ -221,15 +114,16 @@ function EntryForm({ entry, members, deposits = [], term, onClose }: { entry: En
   const save = useDuesMutation(saveEntry);
   const remove = useDuesMutation(deleteEntry);
 
-  const pick = (id: number, k: DepositKind) => {
-    setMemberId(id);
+  const member = members?.find(m => m.name === name.trim()); // 명단에 없으면 적은 이름 그대로 저장한다
+  const pick = (nextName: string, k: DepositKind) => {
+    setName(nextName);
     setKind(k);
-    if (!entry) setAmount(k === 'DUES' ? members?.find(m => m.id === id)?.monthly ?? 0 : 0); // 회비는 보통 작정액만큼 낸다
+    if (!entry) setAmount(k === 'DUES' ? members?.find(m => m.name === nextName.trim())?.monthly ?? 0 : 0); // 회비는 보통 작정액만큼 낸다
   };
-  const submit = () => save.mutate({ kind: table, id: entry?.id ?? null, input: { date, amount, note, memberId: memberId || undefined, kind: kind === (deposit?.kind ?? 'DUES') ? undefined : kind } }, {
+  const submit = () => save.mutate({ kind: table, id: entry?.id ?? null, input: { date, amount, note, ...(members && (member ? { memberId: member.id } : { memberId: null, name: name.trim() })), kind: kind === (deposit?.kind ?? 'DUES') ? undefined : kind } }, {
     onSuccess: () => {
       if (entry) return onClose();
-      setMemberId(0);
+      setName('');
       setAmount(0);
       setNote('');
     },
@@ -243,17 +137,14 @@ function EntryForm({ entry, members, deposits = [], term, onClose }: { entry: En
     <form className="dues-form" onSubmit={e => { e.preventDefault(); submit(); }}>
       {members && (
         <div className="segment" role="group" aria-label="입금 종류">
-          {KINDS.map(k => <button key={k.kind} type="button" aria-pressed={kind === k.kind} onClick={() => pick(memberId, k.kind)}>{k.label}</button>)}
+          {KINDS.map(k => <button key={k.kind} type="button" aria-pressed={kind === k.kind} onClick={() => pick(name, k.kind)}>{k.label}</button>)}
         </div>
       )}
       {members && (
         <div className="form-group">
-          <label htmlFor="d-member">회원</label>
-          <select id="d-member" value={memberId || ''} onChange={e => pick(Number(e.target.value), kind)} required={!gone}>
-            <option value="">{gone ? `${deposit.name} (명단에 없음)` : '골라 주세요'}</option>
-            {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-          {!entry && memberId > 0 && <PaidAlready deposits={deposits.filter(d => d.memberId === memberId)} date={date} />}
+          <label htmlFor="d-member">낸 사람</label>
+          <NamePicker id="d-member" names={members.map(m => m.name)} value={name} onChange={n => pick(n, kind)} />
+          {!entry && member && <PaidAlready deposits={deposits.filter(d => d.memberId === member.id)} date={date} />}
         </div>
       )}
       <div className="dues-pair">
@@ -270,7 +161,7 @@ function EntryForm({ entry, members, deposits = [], term, onClose }: { entry: En
         <label htmlFor="d-note">메모 (선택)</label>
         <input id="d-note" type="text" value={note} maxLength={100} onChange={e => setNote(e.target.value)} autoComplete="off" />
       </div>
-      <FormActions pending={save.isPending || remove.isPending} disabled={!amount} error={save.error ?? remove.error} onCancel={onClose}
+      <FormActions pending={save.isPending || remove.isPending} disabled={!amount || (!!members && !name.trim())} error={save.error ?? remove.error} onCancel={onClose}
         onDelete={entry ? () => void confirmRemove(entry) : undefined} />
     </form>
   );
@@ -339,8 +230,7 @@ export default function DuesPage() {
           <EntryList title="연합회 송금 내역" entries={b.transfers} term={term} canEdit={b.canEdit} />
           <AccountCard account={b.account} canEdit={b.canEdit} getNumber={getDuesAccountNumber} saveAccount={saveDuesAccount} />
           <MonthlyChart deposits={ofKind(b.deposits, 'DUES')} month={month} />
-          <MemberList board={b} term={term} />
-          <OfferingList board={b} />
+          <MemberList title="월별 회비 납부 현황" members={b.members} deposits={ofKind(b.deposits, 'DUES')} term={term} canEdit={b.canEdit} savePledges={savePledges} />
         </div>
       )}
     </div>
