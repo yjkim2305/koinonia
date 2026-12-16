@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getReadingProgress } from '../api/bible';
 import { useAuth } from '../contexts/auth';
 import { useCanMeals } from '../hooks/useMyInfo';
-import { can, canAdmin, canMembers, canViewNotices } from '../api/auth';
+import { can, canAdmin, canDues, canMembers, canViewNotices } from '../api/auth';
 import { positionLabels } from '../lib/titles';
 import { applyTheme, isDarkNow, loadTheme, saveTheme, type ThemeChoice } from '../utils/theme';
 import { loadSidebarCollapsed, saveSidebarCollapsed } from '../utils/sidebar';
@@ -54,7 +54,7 @@ export default function Layout() {
     tabs.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [pathname]);
   const canMeals = useCanMeals();
-  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', !canMembers(user) && 'members'];
+  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', !canMembers(user) && 'members', !canDues(user) && 'dues'];
   const items = [...baseItems.filter(i => !i.unlisted && !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
   const current = [...baseItems, adminItem].find(i => i.path === pathname) ?? baseItems.find(i => isItemActive(i.path, pathname));
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Navigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { canDues } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import {
   deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledge, savePledges,
   type DuesAccount, type DuesAccountInput, type DuesBoard, type DepositKind, type DuesDeposit, type DuesMember, type DuesTransfer,
 } from '../api/dues';
 import MemberCard from '../components/MemberDues';
+import { useAuth } from '../contexts/auth';
 import { useDialog } from '../contexts/dialog';
 import {
   KINDS, kindLabel, memberDues, monthlyTotals, OFFERINGS, ofKind, shortWon, sum, TERM_MONTHS, termOf, termProgress, termRange, won,
@@ -401,13 +404,17 @@ function EntryList({ title, entries, members, deposits, term, canEdit }: {
   );
 }
 
-/** 회비: 작정액·입금·연합회 송금. 회원 모두가 보고, 회계가 적는다(canEdit 은 DB 가 정하고 RLS 가 다시 막는다). */
+/** 회비: 작정액·입금·연합회 송금. 관리자·회장·회계만 보고 적는다(DB 가 다시 막는다). */
 export default function DuesPage() {
+  const { user } = useAuth();
+  const allowed = canDues(user);
   const current = termOf(todayIso());
   const [term, setTerm] = useState(current);
-  const board = useQuery({ queryKey: ['dues', term], queryFn: () => getDuesBoard(term), staleTime: 0, refetchOnWindowFocus: true });
+  const board = useQuery({ queryKey: ['dues', term], queryFn: () => getDuesBoard(term), staleTime: 0, refetchOnWindowFocus: true, enabled: allowed });
   const { month } = termProgress(term);
   const b = board.data;
+
+  if (!allowed) return <Navigate to="/" replace />;
 
   return (
     <div className="dues-page">

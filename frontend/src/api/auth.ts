@@ -10,7 +10,7 @@ export const PERMISSIONS = [
   { key: 'NOTICE_VIEW', label: '공지 보기', ready: true },
   { key: 'NOTICE', label: '공지 쓰기', ready: true }, // 일반·주간 공지 생성·수정·삭제, 명단 관리
   { key: 'MEAL', label: '식조 관리', ready: true }, // 모든 조. 식조장은 이 권한 없이 자기 조를 관리한다
-  { key: 'ACCOUNTING', label: '회계', ready: true }, // 회비 쓰기. 회계·부회계 직분은 체크 없이도 쓴다. 보기는 누구나
+  { key: 'ACCOUNTING', label: '회계', ready: true }, // 기관회비 보기·쓰기. 회계·부회계 직분은 체크 없이도 쓴다(canDues)
   { key: 'LIVING_BOX', label: '리빙박스 관리', ready: true }, // 물품 보기·등록·살 것. 없으면 메뉴도 안 보인다
   { key: 'MEMBER', label: '회원관리', ready: true }, // 회장과 부장은 체크 없이도 쓴다(canMembers)
   { key: 'MEETING', label: '모임', ready: false },
@@ -28,6 +28,10 @@ export const canAdmin = (user: UserResponse | null) => user?.role === 'ADMIN' ||
 /** 관리자, 회장, 1·2·3부 부장과 따로 체크한 회원. DB 의 private.can_members() 와 같다. */
 export const canMembers = (user: UserResponse | null) =>
   canAdmin(user) || can(user, 'MEMBER') || (user?.titles.careRole === '부장' && !!user.titles.careDept);
+
+/** 기관회비 메뉴: 관리자, 회장, 회계·부회계와 따로 체크한 회원. DB 의 private.can_dues() 와 같다. */
+export const canDues = (user: UserResponse | null) =>
+  canAdmin(user) || can(user, 'ACCOUNTING') || ['회계', '부회계'].includes(user?.titles.officer ?? '');
 
 /** 쓰기 권한이 있으면 볼 수도 있다. */
 export const canViewNotices = (user: UserResponse | null) => can(user, 'NOTICE_VIEW') || can(user, 'NOTICE');
