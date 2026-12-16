@@ -3531,8 +3531,6 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .dues-account > div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-500); }
 .dues-account strong { font-size: 17px; color: var(--ink-900); }
 .dues-account .btn { width: auto; min-height: 44px; }
-.dues-changed { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--ink-500); }
-.dues-changed.recent { font-weight: 600; color: var(--ink-900); }
 .dues-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 16px 8px 8px; }
 .dues-chart > * + * { border-top: 0; }
 .dues-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0 0 4px; border: 0; background: transparent; color: var(--ink-500); }
@@ -3568,5 +3566,9 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .list-card > * + :is(.dues-row, .dues-entry, .dues-more) { border-top: 1px solid var(--line); }
 .dues-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--cream-50); }
 .dues-form :is(input, select) { width: 100%; min-width: 0; min-height: 46px; font-size: 16px; } /* 16px: 아이폰 자동 확대 방지 */
+.dues-pledges { margin-bottom: 12px; }
+.form-group.dues-pledge { margin: 0; display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; }
+.form-group.dues-pledge label { font-weight: 600; overflow-wrap: anywhere; }
+.form-group.dues-pledge input { text-align: right; }
 .dues-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dues-pair > * { min-width: 0; }

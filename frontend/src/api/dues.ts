@@ -1,7 +1,7 @@
 import { ApiError, fromPostgrestError } from './client';
 import { supabase } from '../lib/supabase';
 
-export interface DuesAccount { bank: string; holder: string; masked: string; updatedBy: string; updatedAt: string } // masked: 뒤 4자리만 보이는 번호
+export interface DuesAccount { bank: string; holder: string; masked: string } // masked: 뒤 4자리만 보이는 번호
 export interface DuesAccountInput { bank: string; number: string; holder: string; password: string } // password: 본인 확인용
 export interface DuesMember { id: number; name: string; dept: string | null; position: string; monthly: number | null } // monthly: 월 작정액
 export interface DuesTransfer { id: number; date: string; amount: number; note: string }
@@ -50,6 +50,15 @@ export async function savePledge({ term, memberId, monthly }: { term: number; me
   requireRow(await (monthly > 0
     ? table.upsert({ term, member_id: memberId, monthly }).select('term')
     : table.delete().eq('term', term).eq('member_id', memberId).select('term')));
+}
+
+/** 여러 명의 작정액을 한 번에. monthly 가 0 인 사람은 작정을 지운다. */
+export async function savePledges({ term, rows }: { term: number; rows: { memberId: number; monthly: number }[] }): Promise<void> {
+  const table = () => supabase.from('dues_pledges');
+  const set = rows.filter(r => r.monthly > 0).map(r => ({ term, member_id: r.memberId, monthly: r.monthly }));
+  const clear = rows.filter(r => r.monthly === 0).map(r => r.memberId);
+  if (set.length) requireRow(await table().upsert(set).select('term'));
+  if (clear.length) requireRow(await table().delete().eq('term', term).in('member_id', clear).select('term'));
 }
 
 export async function saveEntry({ kind, id, input }: { kind: EntryKind; id: number | null; input: EntryInput }): Promise<void> {

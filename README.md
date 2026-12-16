@@ -82,7 +82,7 @@ supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. m
 - 회원 모두가 `dues_board(회기)` 로 본다. 쓰기는 관리자·회장·회계·부회계와 회계(`ACCOUNTING`)를 체크한 회원만(`private.can_dues()`).
 - 회기는 12월부터 다음 해 11월까지(`lib/dues.ts` 와 `dues_board()` 를 같이 고친다). 예산은 작정액 × 12, 작정은 회기마다 새로 적는다.
 - 계좌번호와 실명은 저장소에 넣지 않는다. 화면에서 적는다.
-- 입금 통장(`dues_account`)은 닫혀 있다. `dues_board()` 는 뒤 4자리만 주고, 전체 번호는 `dues_account_number()`(조회 기록), 변경은 `dues_account_save()`(비밀번호 재확인, 15분에 5번 틀리면 잠금)로만 한다. 변경한 사람과 날짜는 모든 회원에게 보인다.
+- 입금 통장(`dues_account`)은 닫혀 있다. `dues_board()` 는 뒤 4자리만 주고, 전체 번호는 `dues_account_number()`(조회 기록), 변경은 `dues_account_save()`(비밀번호 재확인, 15분에 5번 틀리면 잠금)로만 한다.
 - 통장 조회·변경 기록은 SQL Editor 에서 `select * from private.dues_account_log order by id desc;` 로 본다.
 
 ## 개발

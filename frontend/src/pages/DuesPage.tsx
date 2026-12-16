@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '../api/client';
 import {
-  deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledge,
+  deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledge, savePledges,
   type DuesAccount, type DuesAccountInput, type DuesBoard, type DuesDeposit, type DuesMember, type DuesTransfer,
 } from '../api/dues';
 import { useDialog } from '../contexts/dialog';
@@ -12,7 +12,6 @@ import { copyText } from '../utils/share';
 
 const RECENT = 10; // 내역은 처음에 이만큼만 보인다
 const REVEAL_MS = 30_000; // 전체 계좌번호를 띄워 두는 시간
-const NOTICE_DAYS = 7; // 통장이 바뀌면 이만큼 경고한다
 
 function useDuesMutation<T>(fn: (v: T) => Promise<void>) {
   const qc = useQueryClient();
@@ -21,9 +20,9 @@ function useDuesMutation<T>(fn: (v: T) => Promise<void>) {
 }
 
 /** 금액 칸. 숫자만 받아 쉼표를 찍어 보여준다. 0 은 빈칸. */
-function MoneyInput({ id, value, onChange, autoFocus }: { id: string; value: number; onChange: (n: number) => void; autoFocus?: boolean }) {
+function MoneyInput({ id, value, onChange, autoFocus, placeholder = '20,000' }: { id: string; value: number; onChange: (n: number) => void; autoFocus?: boolean; placeholder?: string }) {
   return (
-    <input id={id} type="text" inputMode="numeric" autoComplete="off" autoFocus={autoFocus} placeholder="20,000"
+    <input id={id} type="text" inputMode="numeric" autoComplete="off" autoFocus={autoFocus} placeholder={placeholder}
       value={value ? value.toLocaleString('ko-KR') : ''} onChange={e => onChange(Number(e.target.value.replace(/\D/g, '').slice(0, 9)))} />
   );
 }
@@ -66,7 +65,7 @@ function AccountForm({ account, onClose }: { account: DuesAccount | null; onClos
         <label htmlFor="d-password">내 비밀번호 (본인 확인)</label>
         <input id="d-password" type="password" value={v.password} maxLength={100} onChange={e => setV({ ...v, password: e.target.value })} autoComplete="current-password" required />
       </div>
-      <span className="dues-label">바꾸면 내 이름과 바꾼 날짜가 모든 회원에게 보여요.</span>
+      <span className="dues-label">누가 언제 바꿨는지 기록이 남아요.</span>
       <FormActions pending={save.isPending} error={save.error} onCancel={onClose} />
     </form>
   );
@@ -74,7 +73,6 @@ function AccountForm({ account, onClose }: { account: DuesAccount | null; onClos
 
 function AccountCard({ board }: { board: DuesBoard }) {
   const [editing, setEditing] = useState(false);
-  const [now] = useState(() => Date.now());
   const a = board.account;
   // 번호는 누를 때만 받아 이 화면에만 잠깐 둔다
   const reveal = useMutation({ mutationFn: getDuesAccountNumber, gcTime: 0 });
@@ -89,7 +87,6 @@ function AccountCard({ board }: { board: DuesBoard }) {
     setCopied(await copyText(text) ? '복사됨 ✓' : '복사 실패');
     setTimeout(() => setCopied(null), 1500);
   };
-  const recent = !!a && now - Date.parse(a.updatedAt) < NOTICE_DAYS * 86_400_000;
   return (
     <section className="block">
       <div className="block-head">
@@ -104,9 +101,6 @@ function AccountCard({ board }: { board: DuesBoard }) {
               {number ? copied ?? '계좌번호 복사' : reveal.isPending ? '불러오는 중...' : '번호 보기'}
             </button>
             {reveal.isError && <span className="field-error" role="alert">{getErrorMessage(reveal.error)}</span>}
-            <p className={recent ? 'dues-changed recent' : 'dues-changed'}>
-              {new Date(a.updatedAt).toLocaleDateString('ko-KR')} {a.updatedBy} 님이 {recent ? '등록하거나 바꿨어요. 보내기 전에 예금주를 꼭 확인해 주세요.' : '마지막으로 바꿨어요.'}
-            </p>
           </div>
         ) : <div className="list-empty">아직 등록한 통장이 없어요.</div>}
       </div>
@@ -183,6 +177,28 @@ function PledgeForm({ member, term, onClose }: { member: DuesMember; term: numbe
   );
 }
 
+/** 모든 회원의 월 작정액을 한 번에 적는다. 바꾼 사람만 저장한다. */
+function PledgeTable({ members, term, onClose }: { members: DuesMember[]; term: number; onClose: () => void }) {
+  const [edits, setEdits] = useState<Record<number, number>>({});
+  const save = useDuesMutation(savePledges);
+  const valueOf = (m: DuesMember) => edits[m.id] ?? m.monthly ?? 0;
+  const rows = members.filter(m => valueOf(m) !== (m.monthly ?? 0)).map(m => ({ memberId: m.id, monthly: valueOf(m) }));
+  const total = members.reduce((t, m) => t + valueOf(m), 0);
+  return (
+    <form className="dues-form" onSubmit={e => { e.preventDefault(); save.mutate({ term, rows }, { onSuccess: onClose }); }}>
+      <span className="dues-label">{term}년 회기에 한 달마다 내기로 한 금액(원)이에요. 비우면 작정을 지워요.</span>
+      {members.map(m => (
+        <div key={m.id} className="form-group dues-pledge">
+          <label htmlFor={`d-pledge-${m.id}`}>{m.name}</label>
+          <MoneyInput id={`d-pledge-${m.id}`} placeholder="작정 전" value={valueOf(m)} onChange={n => setEdits({ ...edits, [m.id]: n })} />
+        </div>
+      ))}
+      <span className="dues-label">합계 <b>월 {won(total)}</b> · 1년 {won(total * 12)}</span>
+      <FormActions pending={save.isPending} disabled={!rows.length} error={save.error} onCancel={onClose} />
+    </form>
+  );
+}
+
 /** 한 사람의 한 줄. 낸 금액을 12월부터 한 달 치씩 채운다. due: 이미 지난 달 수(그 안에서 덜 찬 칸은 밀린 달). */
 function MemberRow({ member: m, paid, month, due }: { member: DuesMember; paid: number; month: number | null; due: number }) {
   const covered = m.monthly ? monthsCovered(paid, m.monthly) : 0;
@@ -207,7 +223,7 @@ function MemberRow({ member: m, paid, month, due }: { member: DuesMember; paid: 
 
 /** 회원 × 열두 달 납부표 */
 function MemberList({ board, term, month }: { board: DuesBoard; term: number; month: number | null }) {
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | 'all' | null>(null);
   const due = month !== null ? TERM_MONTHS.indexOf(month) : term < termOf(todayIso()) ? 12 : 0;
   const rows = board.members.map(m => ({ m, paid: sum(board.deposits.filter(d => d.memberId === m.id)) }));
   const pledged = rows.filter(r => r.m.monthly);
@@ -216,8 +232,11 @@ function MemberList({ board, term, month }: { board: DuesBoard; term: number; mo
     <section className="block">
       <div className="block-head">
         <h2 className="section-title">월별 납부 현황</h2>
-        <span className="dues-label">작정 {pledged.length}/{rows.length}명</span>
+        {board.canEdit && rows.length > 0 && editing !== 'all'
+          ? <button type="button" className="prayer-copy" onClick={() => setEditing('all')}>작정액 입력</button>
+          : <span className="dues-label">작정 {pledged.length}/{rows.length}명</span>}
       </div>
+      {editing === 'all' && <div className="list-card dues-pledges"><PledgeTable members={board.members} term={term} onClose={() => setEditing(null)} /></div>}
       <div className="list-card">
         <div className="dues-row dues-row-head">
           <span>회원</span>
@@ -247,7 +266,7 @@ function MemberList({ board, term, month }: { board: DuesBoard; term: number; mo
         <span><i className="dues-cell" />아직</span>
         {month !== null && <span><i className="dues-cell now" />이번 달</span>}
       </div>
-      <p className="block-hint">입금한 날짜와 상관없이 낸 금액을 12월부터 한 달 치씩 채워요.{board.canEdit && ' 회원을 누르면 작정액을 적을 수 있어요.'}</p>
+      <p className="block-hint">입금한 날짜와 상관없이 낸 금액을 12월부터 월 작정액만큼 한 칸씩 채워요.{board.canEdit && ' 회원을 누르면 그 사람의 작정액만 고칠 수 있어요.'}</p>
     </section>
   );
 }
