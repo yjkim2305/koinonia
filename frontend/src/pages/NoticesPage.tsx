@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteNotice, getCurrentWeekly, getNotices, saveNotice, type Notice, type NoticeKind } from '../api/notices';
-import { can, canViewNotices } from '../api/auth';
+import { can } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Icon from '../components/Icons';
 import Modal from '../components/Modal';
@@ -72,7 +72,7 @@ export default function NoticesPage() {
   const [editing, setEditing] = useState<Notice | 'choose' | 'new' | 'new-weekly' | null>(null);
   const [imageOf, setImageOf] = useState<Notice | null>(null);
   const [posterOpen, setPosterOpen] = useState(false);
-  const canView = canViewNotices(user);
+  const canView = can(user, 'NOTICE_VIEW');
   const canWrite = can(user, 'NOTICE');
 
   // 글자마다 요청하지 않고 입력이 멈추면 찾는다

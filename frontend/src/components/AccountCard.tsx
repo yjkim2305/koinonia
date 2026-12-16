@@ -37,7 +37,7 @@ function AccountForm({ account, saveAccount, onClose }: { account: DuesAccount |
   );
 }
 
-/** 입금 통장. 뒤 4자리만 보이고, 전체 번호는 누를 때만 받는다. 기관회비와 특별회비가 같이 쓴다. */
+/** 입금 통장. 뒤 4자리만 보이고, 전체 번호는 관리 권한이 있는 사람이 누를 때만 받는다. 기관회비와 특별회비가 같이 쓴다. */
 export default function AccountCard({ account: a, canEdit, getNumber, saveAccount }: {
   account: DuesAccount | null; canEdit: boolean; getNumber: () => Promise<string>; saveAccount: (a: DuesAccountInput) => Promise<void>;
 }) {
@@ -65,9 +65,9 @@ export default function AccountCard({ account: a, canEdit, getNumber, saveAccoun
         {editing ? <AccountForm account={a} saveAccount={saveAccount} onClose={() => setEditing(false)} /> : a ? (
           <div className="dues-account">
             <div><strong>{number ?? a.masked}</strong><span>{a.bank} · {a.holder}</span></div>
-            <button type="button" className="btn btn-secondary" disabled={reveal.isPending} onClick={() => (number ? void copy(number) : reveal.mutate())}>
+            {canEdit && <button type="button" className="btn btn-secondary" disabled={reveal.isPending} onClick={() => (number ? void copy(number) : reveal.mutate())}>
               {number ? copied ?? '계좌번호 복사' : reveal.isPending ? '불러오는 중...' : '번호 보기'}
-            </button>
+            </button>}
             {reveal.isError && <span className="field-error" role="alert">{getErrorMessage(reveal.error)}</span>}
           </div>
         ) : <div className="list-empty">아직 등록한 통장이 없어요.</div>}

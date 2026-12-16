@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { canDues } from '../api/auth';
+import { can } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import {
   deleteSpecialEntry, getSpecialAccountNumber, getSpecialBoard, saveSpecialAccount, saveSpecialEntry, saveSpecialPledges,
@@ -190,10 +190,10 @@ function EntryList({ title, kind, board, term }: { title: string; kind: Kind; bo
   );
 }
 
-/** 특별회비: 작정·납부와 기관별 사용 내역. 관리자·회장·회계만 보고 적는다(DB 가 다시 막는다). */
+/** 특별회비: 작정·납부와 기관별 사용 내역. 보기·관리 권한이 따로다(DB 가 다시 막는다). */
 export default function SpecialPage() {
   const { user } = useAuth();
-  const allowed = canDues(user);
+  const allowed = can(user, 'SPECIAL_VIEW');
   const [term, setTerm] = useState(termOf(todayIso()));
   const board = useQuery({ queryKey: ['dues', 'special', term], queryFn: () => getSpecialBoard(term), staleTime: 0, refetchOnWindowFocus: true, enabled: allowed });
   const b = board.data;

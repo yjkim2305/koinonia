@@ -48,7 +48,7 @@ function PrayerEditor({ draft, pending, error, onChange, onSave, onCancel, onDel
   );
 }
 
-/** 기도제목: 부별로 모아 보고, 누른 줄을 그 자리에서 고친다. 보는 것은 누구나 전부, 고칠 수 있는 줄(can_edit)은 DB 가 정한다: 관리자·회장·부장·차장은 전부, 회원은 자기 것. */
+/** 기도제목: 부별로 모아 보고, 누른 줄을 그 자리에서 고친다. 보는 것은 누구나 전부, 고칠 수 있는 줄(can_edit)은 DB 가 정한다: 모두 수정 권한이 있으면 전부, 아니면 자기 것. */
 export default function PrayersPage() {
   const { user } = useAuth();
   const [dept, setDept] = useState(ALL_DEPTS);

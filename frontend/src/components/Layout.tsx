@@ -3,8 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getReadingProgress } from '../api/bible';
 import { useAuth } from '../contexts/auth';
-import { useCanMeals } from '../hooks/useMyInfo';
-import { can, canAdmin, canDues, canMembers, canViewNotices } from '../api/auth';
+import { can, canAdmin } from '../api/auth';
 import { positionLabels } from '../lib/titles';
 import { applyTheme, isDarkNow, loadTheme, saveTheme, type ThemeChoice } from '../utils/theme';
 import { loadSidebarCollapsed, saveSidebarCollapsed } from '../utils/sidebar';
@@ -56,8 +55,7 @@ export default function Layout() {
   useEffect(() => {
     tabs.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [pathname]);
-  const canMeals = useCanMeals();
-  const hidden = [!canViewNotices(user) && 'notices', !canMeals && 'meals', !can(user, 'LIVING_BOX') && 'living', !canMembers(user) && 'members', ...(canDues(user) ? [] : ['dues', 'special'])];
+  const hidden = [!can(user, 'NOTICE_VIEW') && 'notices', !can(user, 'MEAL_VIEW') && 'meals', !can(user, 'LIVING_BOX') && 'living', !can(user, 'MEMBER') && 'members', !can(user, 'DUES_VIEW') && 'dues', !can(user, 'SPECIAL_VIEW') && 'special'];
   const items = [...baseItems.filter(i => !i.unlisted && !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
   const current = [...baseItems, adminItem].find(i => i.path === pathname) ?? baseItems.find(i => isItemActive(i.path, pathname));
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다
@@ -100,7 +98,7 @@ export default function Layout() {
           </span>
         </Link>
         <div className="mobile-header-actions">
-          {canViewNotices(user) && <Link to="/notices" className="bar-btn" aria-label="알림 — 공지사항 보기"><Icon name="bell" size={22} /></Link>}
+          {can(user, 'NOTICE_VIEW') && <Link to="/notices" className="bar-btn" aria-label="알림 — 공지사항 보기"><Icon name="bell" size={22} /></Link>}
           {pathname === '/' && (
             <>
               <button type="button" className="bar-btn" onClick={toggleTheme} aria-label={dark ? '밝은 화면으로' : '어두운 화면으로'}>

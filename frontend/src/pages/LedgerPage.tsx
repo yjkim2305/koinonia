@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { canDues } from '../api/auth';
+import { can } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { deleteLedgerEntry, getLedger, saveLedgerEntry, saveLedgerOpening, type Flow, type Ledger, type LedgerEntry } from '../api/ledger';
 import { FormActions, MoneyInput, TermNav } from '../components/DuesForm';
@@ -87,7 +87,7 @@ function OpeningForm({ ledger, term, onClose }: { ledger: Ledger; term: number; 
   );
 }
 
-function MonthLedger({ ledger, term, month, onMonth }: { ledger: Ledger; term: number; month: number; onMonth: (month: number) => void }) {
+function MonthLedger({ ledger, term, month, onMonth, canEdit }: { ledger: Ledger; term: number; month: number; onMonth: (month: number) => void; canEdit: boolean }) {
   const [editing, setEditing] = useState<number | 'new' | 'opening' | null>(null);
   const index = TERM_MONTHS.indexOf(month);
   const before = ledger.entries.filter(e => TERM_MONTHS.indexOf(monthOf(e.date)) < index);
@@ -130,15 +130,15 @@ function MonthLedger({ ledger, term, month, onMonth }: { ledger: Ledger; term: n
       <section className="block">
         <div className="block-head">
           <h2 className="section-title">{month}월 장부</h2>
-          {editing !== 'new' && <button type="button" className="prayer-copy" aria-label="장부 추가" onClick={() => setEditing('new')}>+ 추가</button>}
+          {canEdit && editing !== 'new' && <button type="button" className="prayer-copy" aria-label="장부 추가" onClick={() => setEditing('new')}>+ 추가</button>}
         </div>
         <div className="list-card">
           {editing === 'new' && form(null)}
           {editing === 'opening' ? <OpeningForm ledger={ledger} term={term} onClose={close} />
-            : index ? <div className="dues-entry">{carryBody}</div>
+            : index || !canEdit ? <div className="dues-entry">{carryBody}</div>
               : <button type="button" className="dues-entry" onClick={() => setEditing('opening')}>{carryBody}</button>}
           {rows.map(({ e, balance }, i) => editing === e.id ? form(e) : (
-            <button key={e.id} type="button" className="dues-entry" onClick={() => setEditing(e.id)}>
+            <button key={e.id} type="button" className="dues-entry" disabled={!canEdit} onClick={() => setEditing(e.id)}>
               <span className="ledger-no">{i + 2}<span>{month}.{Number(e.date.slice(8))}</span></span>
               <span className="dues-who">{e.content}</span>
               <span className="ledger-amount">
@@ -157,16 +157,17 @@ function MonthLedger({ ledger, term, month, onMonth }: { ledger: Ledger; term: n
             ))}
           </tbody>
         </table>
-        <p className="block-hint">줄을 누르면 고치거나 지울 수 있어요. 누계는 12월부터 더한 금액이고 이월금은 빼고 세요. 기관회비 화면의 입금 내역은 장부에 자동으로 들어오지 않으니 따로 적어 주세요.</p>
+        <p className="block-hint">{canEdit && '줄을 누르면 고치거나 지울 수 있어요. '}누계는 12월부터 더한 금액이고 이월금은 빼고 세요. 기관회비 화면의 입금 내역은 장부에 자동으로 들어오지 않으니 따로 적어 주세요.</p>
       </section>
     </>
   );
 }
 
-/** 회계 장부: 달마다 수입·지출과 남은 금액. 관리자·회장·회계만 보고 적는다(DB 가 다시 막는다). */
+/** 회계 장부: 달마다 수입·지출과 남은 금액. 권한은 기관회비와 같다(DB 가 다시 막는다). */
 export default function LedgerPage() {
   const { user } = useAuth();
-  const allowed = canDues(user);
+  const allowed = can(user, 'DUES_VIEW');
+  const canEdit = can(user, 'DUES');
   const today = todayIso();
   const [term, setTerm] = useState(termOf(today));
   const [month, setMonth] = useState(monthOf(today));
@@ -181,7 +182,7 @@ export default function LedgerPage() {
       <TermNav term={term} onChange={setTerm} />
       {ledger.isError && <div className="alert alert-error" role="alert">{getErrorMessage(ledger.error)}</div>}
       {ledger.isPending && <div className="muted">불러오는 중...</div>}
-      {ledger.data && <MonthLedger key={term} ledger={ledger.data} term={term} month={month} onMonth={setMonth} />}
+      {ledger.data && <MonthLedger key={term} ledger={ledger.data} term={term} month={month} onMonth={setMonth} canEdit={canEdit} />}
     </div>
   );
 }

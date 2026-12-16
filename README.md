@@ -9,7 +9,7 @@
 frontend/              Vite + React 19 → GitHub Pages
   public/bible/        성경 본문(66권 JSON)
   src/api/notices.ts   공지
-  src/api/auth.ts      로그인·권한 목록(PERMISSIONS)
+  src/api/auth.ts      로그인·권한 목록(PERMISSION_MENUS)
 supabase/migrations/   테이블·RLS·함수(기본)
 supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. migrations 다음에 실행
 .github/workflows/pages.yml   main 에 push → 빌드 → 배포
@@ -38,11 +38,12 @@ supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. m
   바꾸기 전에는 DB 가 모든 데이터를 막는다(`private.is_active()`). 비밀번호를 잊으면 관리자가 다시 초기화한다.
 - 뒷자리 4개는 아는 사람이 많다. 등록한 날 바로 로그인해 바꾸도록 안내한다.
 - 관리 메뉴는 관리자 계정과 **회장**(임원 직분)만 쓴다. 관리자 계정과 회장 직분은 관리자만 바꾼다(`private.is_root()`).
-- 관리자는 모든 기능을 쓴다. 회원은 관리 화면에서 체크된 기능만 쓴다.
+- 관리자는 모든 기능을 쓴다. 회원은 관리 화면의 권한에서 메뉴별로 체크된 것만 쓴다. 직분만으로 열리는 메뉴는 없다(관리 메뉴의 회장만 예외).
+  목록은 `PERMISSION_MENUS`(api/auth.ts)이고 DB check 와 `admin_set_permissions()` 의 목록을 같이 고친다.
   공지는 보기(`NOTICE_VIEW`, 기본 켜짐)와 쓰기(`NOTICE`)가 따로다.
-- 직분은 임원(`officer`)과 영혼관리(`care_role`, 부 `care_dept`)를 따로 둔다. 부는 직분이 없는 회원도 속할 수 있다. 기능 권한(체크)과는 따로지만, 회장은 관리 메뉴를, 회장과 각 부 부장은 회원관리를 쓸 수 있다. 목록은 `lib/titles.ts` 와 DB check 를 같이 고친다.
+- 직분은 임원(`officer`)과 영혼관리(`care_role`, 부 `care_dept`)를 따로 둔다. 부는 직분이 없는 회원도 속할 수 있다. 권한(체크)과는 따로다. 직분을 바꾸면 권한도 손으로 바꾼다. 목록은 `lib/titles.ts` 와 DB check 를 같이 고친다.
 - 실제 차단은 DB 의 RLS 가 한다. 새 기능 테이블은 `private.can('기능')` 으로 쓰기 정책을 걸고,
-  `PERMISSIONS` 에 그 기능을 더한다.
+  `PERMISSION_MENUS` 에 그 기능을 더한다.
 - 저장소와 Pages 파일은 공개될 수 있다. 회원 명단·회계 자료는 저장소에 넣지 않고 DB 에만 둔다.
 
 ## 주간 공지
@@ -55,8 +56,8 @@ supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. m
 ## 식조
 
 - 편성은 `rosters.data.mealTeams` 하나뿐이다. 주간 공지의 "명단 관리"와 식조 화면이 같은 값을 고친다.
-- 식조장은 자기 조의 편성·식조 만들기, 반찬은 같은 조 조원이면 누구 것이든 적는다(조원이 아니면 관리자도 못 적는다). 식조 관리(`MEAL`) 권한과 관리자는 모든 조.
-- 식조 메뉴는 조에 속한 사람과 식조 관리 권한·관리자에게만 보인다(`useCanMeals`).
+- 편성·식조 만들기는 우리 조 관리(`MEAL_TEAM`)부터 된다. 명단의 식조장 표시는 이름표일 뿐이다. 반찬은 같은 조 조원이면 누구 것이든 적는다(조원이 아니면 관리자도 못 적는다). 모든 조 관리(`MEAL`)와 관리자는 모든 조.
+- 식조 메뉴는 `MEAL_VIEW`(보기), `MEAL_TEAM`(우리 조 관리), `MEAL`(모든 조 관리) 중 하나를 체크한 회원과 관리자에게만 보인다. 조에 새로 넣은 사람도 체크해야 보인다.
 - 식조 날짜와 반찬은 같은 조와 식조 관리 권한·관리자만 본다. 편성은 모두 본다.
 - 테이블(`meals`, `meal_dishes`)은 닫혀 있고 `meal_*` 함수로만 읽고 쓴다. 사람은 이름으로 연결한다.
 
@@ -67,8 +68,8 @@ supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. m
 
 ## 회원관리·기도제목
 
-- 메뉴는 둘(회원관리: 연락처·주소·생일·메모, 기도제목: 부별 기도제목)이고 테이블은 `members` 하나다. 회원관리는 보기와 쓰기 모두 **관리자, 회장, 1·2·3부 부장과 `MEMBER` 를 체크한 회원만**(`private.can_members()`, `canMembers`).
-- 기도제목은 모든 회원이 전부 보고 자기 것만 고친다. 관리자·회장·부장·차장은 전부 고친다(`private.can_edit_prayers()`, 화면은 `prayer_list()` 의 `can_edit`).
+- 메뉴는 둘(회원관리: 연락처·주소·생일·메모, 기도제목: 부별 기도제목)이고 테이블은 `members` 하나다. 회원관리는 보기와 쓰기 모두 **관리자와 `MEMBER` 를 체크한 회원만**(`private.can_members()`).
+- 기도제목은 모든 회원이 전부 보고 자기 것만 고친다. 관리자와 `PRAYER` 를 체크한 회원은 전부 고친다(`private.can_edit_prayers()`, 화면은 `prayer_list()` 의 `can_edit`).
 - 기도제목은 한 사람에 여러 개를 적고 `members.prayer` 에 한 줄에 하나씩 저장한다. 번호는 화면이 붙인다.
 - 기도제목(`members.prayer`)은 테이블에서 직접 못 읽고 `prayer_list()`·`prayer_save()` 로만 쓴다. `members` 를 `select('*')` 하면 권한 오류가 난다.
 - 계정을 등록하면 명단에 자동으로 들어온다. 계정이 있는 회원의 이름·직분은 관리 화면(`profiles`)이 원본이고 트리거가 명단에 반영한다. 부는 양쪽에서 바꿀 수 있고 서로 반영된다. 부장·차장의 부는 권한과 이어져 있어 관리 화면에서만 바꾼다.
@@ -78,12 +79,12 @@ supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. m
 ## 회비
 
 - 기관회비(연합 남전도회 납부)다. 회원별 월 작정액(`dues_pledges`), 입금(`dues_deposits`), 연합회 송금(`dues_transfers`), 입금 통장(`dues_account`).
-- `dues_board(회기)` 로 본다. 일반 회원에게는 본인 작정과 입금만 나가고(홈의 내 기관회비) 메뉴도 안 보인다. 전체 보기와 쓰기는 관리자·회장·회계·부회계와 회계(`ACCOUNTING`)를 체크한 회원만(`private.can_dues()`).
+- `dues_board(회기)` 로 본다. 일반 회원에게는 본인 작정과 입금만 나가고(홈의 내 기관회비) 메뉴도 안 보인다. 전체 보기는 `DUES_VIEW`, 쓰기와 계좌번호 전체 보기는 `DUES` 를 체크한 회원만(`private.can_view_dues()`, `private.can_dues()`). 특별회비는 `SPECIAL_VIEW`·`SPECIAL` 로 따로 둔다.
 - 회기는 12월부터 다음 해 11월까지(`lib/dues.ts` 와 `dues_board()` 를 같이 고친다). 예산은 작정액 × 12, 작정은 회기마다 새로 적는다.
 - 입금은 종류(`kind`)가 있다: 회비, 상반기 감사예물, 하반기 감사예물. 예산·월별 납부 현황은 회비만 센다.
 - 월별 납부는 입금한 달 몫으로 먼저 치고, 남으면 앞에 빈 달, 그다음 달 순으로 채운다(`memberMonths()`).
 - 회계 장부(`dues_ledger`)는 달마다 수입·지출을 적는 별도 기록이다. 입금 내역과 이어지지 않는다. 전년이월은 지난 회기에서 이어 오고, 직접 적으면(`dues_ledger_openings`) 그 금액부터 다시 센다.
-- 특별회비(`special_*`)는 월 작정액, 입금, 기관별 사용 내역을 적는다. 입금은 특별회비(`SPECIAL`)와 다른 용도(`OTHER`)로 나누고, 납부 현황은 특별회비만 센다. 회원이 아닌 사람은 이름만 적는다. 권한은 기관회비와 같고, 일반 회원에게는 본인 것만 나간다. 통장(`special_account`)도 같은 방식으로 닫고, 기록은 `private.dues_account_log` 에 `fund = 'SPECIAL'` 로 남는다.
+- 특별회비(`special_*`)는 월 작정액, 입금, 기관별 사용 내역을 적는다. 입금은 특별회비(`SPECIAL`)와 다른 용도(`OTHER`)로 나누고, 납부 현황은 특별회비만 센다. 회원이 아닌 사람은 이름만 적는다. 권한은 `SPECIAL_VIEW`·`SPECIAL` 이고, 일반 회원에게는 본인 것만 나간다. 통장(`special_account`)도 같은 방식으로 닫고, 기록은 `private.dues_account_log` 에 `fund = 'SPECIAL'` 로 남는다.
 - 계좌번호와 실명은 저장소에 넣지 않는다. 화면에서 적는다.
 - 입금 통장(`dues_account`)은 닫혀 있다. `dues_board()` 는 뒤 4자리만 주고, 전체 번호는 `dues_account_number()`(조회 기록), 변경은 `dues_account_save()`(비밀번호 재확인, 15분에 5번 틀리면 잠금)로만 한다.
 - 통장 조회·변경 기록은 SQL Editor 에서 `select * from private.dues_account_log order by id desc;` 로 본다.

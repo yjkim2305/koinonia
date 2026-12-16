@@ -4,7 +4,7 @@ import {
   createUsers, deleteUser, getUsers, resetPassword, setPermissions, setTitles,
   type AdminUser, type NewMember,
 } from '../api/admin';
-import { PERMISSIONS, roleLabel, togglePermission, type Permission } from '../api/auth';
+import { PERMISSION_MENUS, permissionLabels, roleLabel, togglePermission, type Permission } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import Modal from '../components/Modal';
 import { CARE_DEPTS, CARE_ROLES, NO_TITLES, OFFICERS, PRESIDENT, parseTitles, titleLabels, type Titles } from '../lib/titles';
@@ -110,7 +110,7 @@ function TitlesForm({ user, isRoot, onClose }: { user: AdminUser; isRoot: boolea
           <option value="">없음</option>
           {OFFICERS.map(o => <option key={o} value={o} disabled={!isRoot && o === PRESIDENT}>{o}</option>)}
         </select>
-        <span className="form-hint muted">회장은 관리 메뉴를 쓸 수 있어요. 회장 직분은 관리자 계정만 바꿀 수 있어요.</span>
+        <span className="form-hint muted">회장은 관리 메뉴를 쓸 수 있어요. 회장 직분은 관리자 계정만 바꿀 수 있어요. 직분을 바꿔도 권한은 그대로이니 권한에서 따로 체크해 주세요.</span>
       </div>
       <div className="form-group">
         <label htmlFor="care-role">영혼관리 직분</label>
@@ -134,6 +134,32 @@ function TitlesForm({ user, isRoot, onClose }: { user: AdminUser; isRoot: boolea
   );
 }
 
+/** 메뉴별 권한. 누르는 대로 저장한다. */
+function PermissionForm({ user, pending, onToggle, onClose }: { user: AdminUser; pending: boolean; onToggle: (key: Permission) => void; onClose: () => void }) {
+  return (
+    <>
+      <div className="perm-menus">
+        {PERMISSION_MENUS.map(m => (
+          <fieldset key={m.menu} className="perm-menu" disabled={pending}>
+            <legend>{m.menu}</legend>
+            <div className="perm-list">
+              {m.levels.map(l => (
+                <label key={l.key} className="perm">
+                  <input type="checkbox" checked={user.permissions.includes(l.key)} onChange={() => onToggle(l.key)} />{l.label}
+                </label>
+              ))}
+            </div>
+            {m.hint && <span className="form-hint muted">{m.hint}</span>}
+          </fieldset>
+        ))}
+      </div>
+      <div className="modal-actions">
+        <button type="button" className="btn btn-primary" onClick={onClose}>닫기</button>
+      </div>
+    </>
+  );
+}
+
 export default function AdminPage() {
   const { user: me } = useAuth();
   const isRoot = me?.role === 'ADMIN';
@@ -143,8 +169,10 @@ export default function AdminPage() {
   const dialog = useDialog();
   const [resetting, setResetting] = useState<AdminUser | null>(null);
   const [editingTitles, setEditingTitles] = useState<AdminUser | null>(null);
+  const [permittingId, setPermittingId] = useState<string | null>(null);
 
   const users = useQuery({ queryKey: ['admin', 'users'], queryFn: getUsers });
+  const permitting = users.data?.find(u => u.id === permittingId); // 저장한 값이 바로 보이게 목록에서 찾는다
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] });
   const onError = (e: unknown) => { void dialog.error(e); };
 
@@ -171,7 +199,7 @@ export default function AdminPage() {
 
       <section className="admin-section">
         <div className="section-title">회원 {users.data ? `(${users.data.length}명)` : ''}</div>
-        <p className="muted">공지 쓰기는 새 공지와 주간 공지를 만들고 고치고 지우는 권한이에요. 식조 관리는 모든 조를 편성하는 권한이고, 식조장은 체크하지 않아도 자기 조를 관리해요. 리빙박스 관리는 물품과 살 것을 보고 고치는 권한이고, 체크하지 않으면 메뉴가 보이지 않아요. 회계는 모든 회원의 기관회비·특별회비와 회계 장부를 보고 적는 권한이고, 회계와 부회계는 체크하지 않아도 쓸 수 있어요. 회원관리는 모든 회원의 연락처·생일·주소를 보고 고치는 권한이니 꼭 필요한 사람만 체크해 주세요. 기도제목은 누구나 보고 자기 것만 고치며, 회장과 부장·차장은 모두의 것을 고칠 수 있어요. 회장과 1부·2부·3부 부장은 체크하지 않아도 회원관리를 쓸 수 있어요.</p>
+        <p className="muted">메뉴는 권한에서 체크한 것만 쓸 수 있어요. 관리자는 모든 메뉴를, 회장은 관리 메뉴를 체크 없이 써요.</p>
         {users.isError && <div className="alert alert-error" role="alert">{getErrorMessage(users.error)}</div>}
         {users.isPending ? <div className="muted">불러오는 중...</div> : (
           <div className="admin-list">
@@ -184,19 +212,11 @@ export default function AdminPage() {
                   {u.locked && <span className="badge admin-status admin-status-revoked">잠김</span>}
                 </div>
                 <div className="admin-meta">
-                  {u.role === 'ADMIN' ? <span className="badge role-admin">{roleLabel(u.role)}</span> : (
-                    <div className="perm-list" role="group" aria-label={`${u.name} 권한`}>
-                      {PERMISSIONS.map(p => (
-                        <label key={p.key} className="perm">
-                          <input type="checkbox" checked={u.permissions.includes(p.key)}
-                            disabled={permissionMutation.isPending} onChange={() => permissionMutation.mutate({ id: u.id, permissions: togglePermission(u.permissions, p.key) })} />
-                          {p.label}
-                        </label>
-                      ))}
-                    </div>
-                  )}
+                  {u.role === 'ADMIN' ? <span className="badge role-admin">{roleLabel(u.role)}</span>
+                    : <span className="perm-summary">{permissionLabels(u.permissions).join(' · ') || '권한 없음'}</span>}
                 </div>
                 <div className="admin-actions">
+                  {u.role !== 'ADMIN' && <button type="button" className="btn btn-sm btn-secondary" aria-label={`${u.name} 권한`} onClick={() => setPermittingId(u.id)}>권한</button>}
                   {(isRoot || u.role !== 'ADMIN') && <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEditingTitles(u)}>직분·부</button>}
                   {canTouch(u) && (
                     <button type="button" className="btn btn-sm btn-secondary" onClick={() => setResetting(u)}>비밀번호 초기화</button>
@@ -212,6 +232,10 @@ export default function AdminPage() {
         )}
       </section>
 
+      <Modal open={!!permitting} title={`${permitting?.name ?? ''} 님 권한`} onClose={() => setPermittingId(null)}>
+        {permitting && <PermissionForm user={permitting} pending={permissionMutation.isPending} onClose={() => setPermittingId(null)}
+          onToggle={key => permissionMutation.mutate({ id: permitting.id, permissions: togglePermission(permitting.permissions, key) })} />}
+      </Modal>
       <Modal open={!!editingTitles} title={`${editingTitles?.name ?? ''} 님 직분·부`} onClose={() => setEditingTitles(null)}>
         {editingTitles && <TitlesForm user={editingTitles} isRoot={isRoot} onClose={() => setEditingTitles(null)} />}
       </Modal>

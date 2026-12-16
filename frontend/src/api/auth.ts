@@ -5,41 +5,47 @@ import { PRESIDENT, type Titles } from '../lib/titles';
 
 export type Role = 'ADMIN' | 'MEMBER';
 
-/** 기능별 권한. DB profiles.permissions 의 목록과 같다. */
-export const PERMISSIONS = [
-  { key: 'NOTICE_VIEW', label: '공지 보기' },
-  { key: 'NOTICE', label: '공지 쓰기' }, // 일반·주간 공지 생성·수정·삭제, 명단 관리
-  { key: 'MEAL', label: '식조 관리' }, // 모든 조. 식조장은 이 권한 없이 자기 조를 관리한다
-  { key: 'ACCOUNTING', label: '회계' }, // 기관회비 보기·쓰기. 회계·부회계 직분은 체크 없이도 쓴다(canDues)
-  { key: 'LIVING_BOX', label: '리빙박스 관리' }, // 물품 보기·등록·살 것. 없으면 메뉴도 안 보인다
-  { key: 'MEMBER', label: '회원관리' }, // 회장과 부장은 체크 없이도 쓴다(canMembers)
+/**
+ * 메뉴별 권한. 직분만으로 열리는 메뉴는 없고 여기서 체크한 것만 쓴다. DB profiles.permissions 의 목록과 같다.
+ * 한 메뉴 안에서는 뒤의 권한이 앞의 권한을 포함한다.
+ */
+export const PERMISSION_MENUS = [
+  { menu: '공지', levels: [{ key: 'NOTICE_VIEW', label: '보기' }, { key: 'NOTICE', label: '쓰기' }], hint: '쓰기는 새 공지와 주간 공지를 만들고 고치고 지워요.' },
+  { menu: '식조', levels: [{ key: 'MEAL_VIEW', label: '보기' }, { key: 'MEAL_TEAM', label: '우리 조 관리' }, { key: 'MEAL', label: '모든 조 관리' }], hint: '조원은 보기, 식조장은 우리 조 관리를 켜 주세요.' },
+  { menu: '리빙박스', levels: [{ key: 'LIVING_BOX', label: '관리' }], hint: '' },
+  { menu: '회원관리', levels: [{ key: 'MEMBER', label: '관리' }], hint: '모든 회원의 연락처·생일·주소를 보고 고쳐요. 꼭 필요한 사람만 켜 주세요.' },
+  { menu: '기도제목', levels: [{ key: 'PRAYER', label: '모두 수정' }], hint: '끄더라도 누구나 보고 자기 것은 고쳐요.' },
+  { menu: '기관회비·회계 장부', levels: [{ key: 'DUES_VIEW', label: '보기' }, { key: 'DUES', label: '관리' }], hint: '보기도 모든 회원의 납부 내역이 보여요. 계좌번호 전체는 관리만 봐요.' },
+  { menu: '특별회비', levels: [{ key: 'SPECIAL_VIEW', label: '보기' }, { key: 'SPECIAL', label: '관리' }], hint: '보기도 모든 회원의 납부 내역이 보여요. 계좌번호 전체는 관리만 봐요.' },
 ] as const;
-export type Permission = (typeof PERMISSIONS)[number]['key'];
+export type Permission = (typeof PERMISSION_MENUS)[number]['levels'][number]['key'];
 
-/** 버튼을 보일지 정할 때만 쓴다. 실제 차단은 DB 의 private.can() 이 한다. */
+const levelsOf = (key: Permission): Permission[] =>
+  PERMISSION_MENUS.map(m => m.levels.map(l => l.key as Permission)).find(keys => keys.includes(key)) ?? [];
+
+/** 버튼을 보일지 정할 때만 쓴다. 실제 차단은 DB 의 private.can() 이 한다. 관리자 계정은 모두 쓴다. */
 export function can(user: UserResponse | null, permission: Permission): boolean {
-  return !!user && (user.role === 'ADMIN' || user.permissions.includes(permission));
+  if (!user) return false;
+  const levels = levelsOf(permission);
+  return user.role === 'ADMIN' || levels.slice(levels.indexOf(permission)).some(k => user.permissions.includes(k));
 }
 
 /** 관리 메뉴: 관리자 계정과 회장. DB 의 private.is_admin() 과 같다. */
 export const canAdmin = (user: UserResponse | null) => user?.role === 'ADMIN' || user?.titles.officer === PRESIDENT;
 
-/** 관리자, 회장, 1·2·3부 부장과 따로 체크한 회원. DB 의 private.can_members() 와 같다. */
-export const canMembers = (user: UserResponse | null) =>
-  canAdmin(user) || can(user, 'MEMBER') || (user?.titles.careRole === '부장' && !!user.titles.careDept);
-
-/** 기관회비 메뉴: 관리자, 회장, 회계·부회계와 따로 체크한 회원. DB 의 private.can_dues() 와 같다. */
-export const canDues = (user: UserResponse | null) =>
-  canAdmin(user) || can(user, 'ACCOUNTING') || ['회계', '부회계'].includes(user?.titles.officer ?? '');
-
-/** 쓰기 권한이 있으면 볼 수도 있다. */
-export const canViewNotices = (user: UserResponse | null) => can(user, 'NOTICE_VIEW') || can(user, 'NOTICE');
-
-/** 권한 하나를 켜고 끈다. 공지 쓰기를 켜면 보기도 켜지고, 보기를 끄면 쓰기도 꺼진다. */
+/** 권한 하나를 켜고 끈다. 켜면 그 앞의 권한도 켜지고, 끄면 그 뒤의 권한도 꺼진다. 더 쓰지 않는 옛 권한은 빠진다. */
 export function togglePermission(list: Permission[], key: Permission): Permission[] {
-  if (list.includes(key)) return list.filter(p => p !== key && !(key === 'NOTICE_VIEW' && p === 'NOTICE'));
-  return [...new Set<Permission>([...list, key, ...(key === 'NOTICE' ? ['NOTICE_VIEW' as const] : [])])];
+  const levels = levelsOf(key);
+  const on = levels.slice(0, levels.indexOf(key) + (list.includes(key) ? 0 : 1));
+  return PERMISSION_MENUS.flatMap(m => m.levels.map(l => l.key as Permission))
+    .filter(k => (levels.includes(k) ? on : list).includes(k));
 }
+
+/** "공지 보기", "식조 우리 조 관리"처럼 메뉴마다 가장 높은 권한만. */
+export const permissionLabels = (list: Permission[]) => PERMISSION_MENUS.flatMap(m => {
+  const top = m.levels.filter(l => list.includes(l.key)).at(-1);
+  return top ? [`${m.menu} ${top.label}`] : [];
+});
 
 // DB(private.check_password)와 같은 규칙.
 export const PASSWORD_MIN = 10;

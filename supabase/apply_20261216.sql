@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 19개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비, 특별회비 월별 납부)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 20개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비, 특별회비 월별 납부, 메뉴별 권한)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/19 living_box ─────
+-- ───── 1/20 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/19 living_box_no_qty ─────
+-- ───── 2/20 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/19 living_box_view ─────
+-- ───── 3/20 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/19 members ─────
+-- ───── 4/20 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/19 members_admin ─────
+-- ───── 5/20 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/19 members_prayer ─────
+-- ───── 6/20 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/19 member_birthdays ─────
+-- ───── 7/20 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/19 members_birthday_fill ─────
+-- ───── 8/20 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/19 members_permission ─────
+-- ───── 9/20 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/19 members_assign_dept ─────
+-- ───── 10/20 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,7 +350,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/19 prayers_permission ─────
+-- ───── 11/20 prayers_permission ─────
 do $step$ begin
 if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
@@ -416,7 +416,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 12/19 prayers_own ─────
+-- ───── 12/20 prayers_own ─────
 do $step$ begin
 if true then
 execute $body$
@@ -459,7 +459,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 13/19 dues ─────
+-- ───── 13/20 dues ─────
 do $step$ begin
 if to_regclass('public.dues_deposits') is null then
 execute $body$
@@ -577,7 +577,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 14/19 dues_account_guard ─────
+-- ───── 14/20 dues_account_guard ─────
 do $step$ begin
 if to_regprocedure('public.dues_account_number()') is null then
 execute $body$
@@ -688,7 +688,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 15/19 dues_thanks_offering ─────
+-- ───── 15/20 dues_thanks_offering ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'dues_deposits' and column_name = 'kind') then
@@ -700,7 +700,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 16/19 dues_board_private ─────
+-- ───── 16/20 dues_board_private ─────
 do $step$ begin
 if true then
 execute $body$
@@ -735,7 +735,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 17/19 dues_ledger ─────
+-- ───── 17/20 dues_ledger ─────
 do $step$ begin
 if to_regclass('public.dues_ledger') is null then
 execute $body$
@@ -796,7 +796,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 18/19 special_dues ─────
+-- ───── 18/20 special_dues ─────
 do $step$ begin
 if to_regclass('public.special_pledges') is null then
 execute $body$
@@ -962,7 +962,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 19/19 special_monthly ─────
+-- ───── 19/20 special_monthly ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'special_deposits' and column_name = 'kind') then
@@ -1002,6 +1002,182 @@ begin
     'expenses', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'place', x.place, 'date', x.date, 'amount', x.amount, 'note', x.note) order by x.date desc, x.id desc), '[]')
                    from public.special_expenses x where x.date >= d0 and x.date < d1 and every));
 end $$;
+$body$;
+end if;
+end $step$;
+
+-- ───── 20/20 menu_permissions ─────
+do $step$ begin
+if true then
+execute $body$
+-- 권한을 메뉴별 체크로만 정한다. 직분(회계, 부장, 식조장 등)만으로 열리는 메뉴는 없다.
+-- 예외는 둘: 관리자 계정은 모두 쓰고(private.can), 관리 메뉴는 관리자와 회장만 쓴다(private.is_admin).
+--   공지 NOTICE_VIEW < NOTICE          식조 MEAL_VIEW(우리 조 보기) < MEAL_TEAM(우리 조 관리) < MEAL(모든 조 관리)
+--   리빙박스 LIVING_BOX                회원관리 MEMBER            기도제목 PRAYER(모두 수정. 보기와 자기 것 수정은 누구나)
+--   기관회비·회계 장부 DUES_VIEW < DUES   특별회비 SPECIAL_VIEW < SPECIAL
+-- 위 권한이 있으면 아래 것도 된다. ACCOUNTING, MEETING 은 더 쓰지 않고 예전 값만 남는다.
+
+-- 처음 한 번만: 지금까지 직분으로 쓰던 사람이 그대로 쓰도록 체크를 켜 준다.
+do $seed$
+begin
+  if exists (select 1 from pg_constraint where conname = 'profiles_permissions_check' and pg_get_constraintdef(oid) like '%DUES_VIEW%') then
+    return;
+  end if;
+  alter table public.profiles drop constraint profiles_permissions_check,
+    add constraint profiles_permissions_check
+        check (permissions <@ array['NOTICE_VIEW', 'NOTICE', 'MEAL_VIEW', 'MEAL_TEAM', 'MEAL', 'LIVING_BOX', 'MEMBER', 'PRAYER',
+                                    'DUES_VIEW', 'DUES', 'SPECIAL_VIEW', 'SPECIAL', 'ACCOUNTING', 'MEETING']);
+  update public.profiles p set permissions = array(
+    -- PRAYER 는 한동안 쓰지 않아 뜻이 없는 값이 남아 있다. 지우고 부장·차장·회장에게만 새로 준다.
+    select x from unnest(p.permissions) x where x <> 'PRAYER'
+    union select unnest(array['MEMBER', 'PRAYER', 'DUES_VIEW', 'DUES', 'SPECIAL_VIEW', 'SPECIAL']) where p.officer = '회장'
+    union select unnest(array['DUES_VIEW', 'DUES', 'SPECIAL_VIEW', 'SPECIAL']) where p.officer in ('회계', '부회계') or 'ACCOUNTING' = any (p.permissions)
+    union select 'MEMBER' where p.care_role = '부장' and p.care_dept in ('1부', '2부', '3부')
+    union select 'PRAYER' where p.care_role in ('부장', '차장')
+    union select 'NOTICE_VIEW' where 'NOTICE' = any (p.permissions)
+    union select unnest(array['MEAL_VIEW', 'MEAL_TEAM']) where 'MEAL' = any (p.permissions)
+    union select 'MEAL_VIEW' from private.meal_teams() t where p.name = any (t.members)
+    union select 'MEAL_TEAM' from private.meal_teams() t where p.name = t.leader and t.leader = any (t.members))
+   where p.role = 'MEMBER';
+end $seed$;
+
+create or replace function public.admin_set_permissions(user_id uuid, new_permissions text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_admin();
+  if new_permissions is null
+     or not new_permissions <@ array['NOTICE_VIEW', 'NOTICE', 'MEAL_VIEW', 'MEAL_TEAM', 'MEAL', 'LIVING_BOX', 'MEMBER', 'PRAYER',
+                                     'DUES_VIEW', 'DUES', 'SPECIAL_VIEW', 'SPECIAL', 'ACCOUNTING', 'MEETING'] then
+    raise exception '알 수 없는 권한이에요.' using hint = 'INVALID_INPUT';
+  end if;
+  update public.profiles set permissions = new_permissions where id = user_id and role = 'MEMBER';
+  if not found then
+    raise exception '회원을 찾을 수 없거나 관리자 계정이에요.' using hint = 'USER_NOT_FOUND';
+  end if;
+end $$;
+
+create or replace function private.can_members() returns boolean
+language sql stable security definer set search_path = '' as $$ select private.can('MEMBER') $$;
+create or replace function private.can_edit_prayers() returns boolean
+language sql stable security definer set search_path = '' as $$ select private.can('PRAYER') $$;
+create or replace function private.can_dues() returns boolean
+language sql stable security definer set search_path = '' as $$ select private.can('DUES') $$;
+create or replace function private.can_view_dues() returns boolean
+language sql stable security definer set search_path = '' as $$ select private.can('DUES_VIEW') or private.can('DUES') $$;
+create or replace function private.can_special() returns boolean
+language sql stable security definer set search_path = '' as $$ select private.can('SPECIAL') $$;
+create or replace function private.can_view_special() returns boolean
+language sql stable security definer set search_path = '' as $$ select private.can('SPECIAL_VIEW') or private.can('SPECIAL') $$;
+revoke execute on function private.can_view_dues(), private.can_special(), private.can_view_special() from public, anon;
+grant execute on function private.can_view_dues(), private.can_special(), private.can_view_special() to authenticated;
+
+-- 식조: 식조장 이름표가 아니라 체크로 정한다. 우리 조 보기·관리는 조원일 때만 뜻이 있다.
+create or replace function private.meal_role(team_name text) returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when private.can('MEAL') then 'MANAGER'
+    when not exists (select 1 from private.meal_teams() t where t.team = team_name and private.my_name() = any (t.members)) then null
+    when private.can('MEAL_TEAM') then 'LEADER'
+    when private.can('MEAL_VIEW') then 'MEMBER'
+  end
+$$;
+
+create or replace function private.require_meal_leader(team_name text) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare r text := private.meal_role(team_name);
+begin
+  if r is null or r = 'MEMBER' then
+    raise exception '이 조를 관리할 권한이 없어요.' using hint = 'FORBIDDEN', errcode = '42501';
+  end if;
+  return r;
+end $$;
+
+create or replace function public.meal_set_dish(p_id bigint, p_name text, p_dish text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  t   text;
+  nm  text := private.clean_name(p_name);
+  txt text := trim(coalesce(p_dish, ''));
+begin
+  select m.team into t from public.meals m where m.id = p_id;
+  if t is null or private.meal_role(t) is null
+     or not exists (select 1 from private.meal_teams() x
+                     where x.team = t and private.my_name() = any (x.members) and nm = any (x.members)) then
+    raise exception '같은 조의 반찬만 적을 수 있어요.' using hint = 'FORBIDDEN', errcode = '42501';
+  end if;
+  if txt = '' then
+    delete from public.meal_dishes d where d.meal_id = p_id and d.name = nm;
+    return;
+  end if;
+  if char_length(txt) > 200 then
+    raise exception '반찬은 200자까지 적을 수 있어요.' using hint = 'INVALID_INPUT';
+  end if;
+  insert into public.meal_dishes (meal_id, name, dish) values (p_id, nm, txt)
+  on conflict (meal_id, name) do update set dish = excluded.dish;
+end $$;
+
+-- 계좌번호 전체는 회비 관리 권한이 있어야 본다. 보기 권한에는 가린 번호만 나간다.
+create or replace function public.dues_account_number() returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  n text;
+begin
+  if not private.can_dues() then
+    raise exception '권한이 없어요.' using hint = 'FORBIDDEN', errcode = '42501';
+  end if;
+  select number into n from public.dues_account;
+  if n is null then
+    raise exception '아직 등록한 통장이 없어요.' using hint = 'DUES_ACCOUNT_NOT_FOUND';
+  end if;
+  perform private.log_dues_account('VIEW');
+  return n;
+end $$;
+
+-- 나머지 함수는 권한을 묻는 자리만 바꾼다. 여러 번 실행해도 결과가 같다.
+do $patch$
+declare
+  f record;
+begin
+  for f in select * from (values
+    ('public.meal_board()', 'if not private.is_active() then', 'if not (private.can(''MEAL_VIEW'') or private.can(''MEAL_TEAM'') or private.can(''MEAL'')) then'),
+    ('public.meal_board()', '로그인이 필요합니다.'' using hint = ''UNAUTHORIZED''', '권한이 없어요.'' using hint = ''FORBIDDEN'''),
+    ('public.dues_board(int)', 'every boolean := private.can_dues()', 'every boolean := private.can_view_dues()'),
+    ('public.dues_board(int)', '''canEdit'', every', '''canEdit'', private.can_dues()'),
+    ('public.dues_ledger_board(int)', 'private.can_dues()', 'private.can_view_dues()'),
+    ('public.special_board(int)', 'every boolean := private.can_dues()', 'every boolean := private.can_view_special()'),
+    ('public.special_board(int)', '''canEdit'', every', '''canEdit'', private.can_special()'),
+    ('public.special_account_number()', 'private.can_dues()', 'private.can_special()'),
+    ('public.special_account_save(text, text, text, text)', 'private.can_dues()', 'private.can_special()')) v(fn, old, new)
+  loop
+    if strpos(pg_get_functiondef(f.fn::regprocedure), f.new) = 0 then
+      if strpos(pg_get_functiondef(f.fn::regprocedure), f.old) = 0 then
+        raise exception '% 에서 바꿀 자리를 찾지 못했어요: %', f.fn, f.old;
+      end if;
+      execute replace(pg_get_functiondef(f.fn::regprocedure), f.old, f.new);
+    end if;
+  end loop;
+end $patch$;
+
+drop policy if exists dues_pledges_view on public.dues_pledges;
+drop policy if exists dues_deposits_view on public.dues_deposits;
+drop policy if exists dues_transfers_view on public.dues_transfers;
+drop policy if exists dues_ledger_view on public.dues_ledger;
+drop policy if exists dues_ledger_openings_view on public.dues_ledger_openings;
+create policy dues_pledges_view on public.dues_pledges for select to authenticated using ((select private.can_view_dues()));
+create policy dues_deposits_view on public.dues_deposits for select to authenticated using ((select private.can_view_dues()));
+create policy dues_transfers_view on public.dues_transfers for select to authenticated using ((select private.can_view_dues()));
+create policy dues_ledger_view on public.dues_ledger for select to authenticated using ((select private.can_view_dues()));
+create policy dues_ledger_openings_view on public.dues_ledger_openings for select to authenticated using ((select private.can_view_dues()));
+
+drop policy if exists special_pledges_view on public.special_pledges;
+drop policy if exists special_deposits_view on public.special_deposits;
+drop policy if exists special_expenses_view on public.special_expenses;
+create policy special_pledges_view on public.special_pledges for select to authenticated using ((select private.can_view_special()));
+create policy special_deposits_view on public.special_deposits for select to authenticated using ((select private.can_view_special()));
+create policy special_expenses_view on public.special_expenses for select to authenticated using ((select private.can_view_special()));
+alter policy special_pledges_all on public.special_pledges using ((select private.can_special())) with check ((select private.can_special()));
+alter policy special_deposits_all on public.special_deposits using ((select private.can_special())) with check ((select private.can_special()));
+alter policy special_expenses_all on public.special_expenses using ((select private.can_special())) with check ((select private.can_special()));
 $body$;
 end if;
 end $step$;

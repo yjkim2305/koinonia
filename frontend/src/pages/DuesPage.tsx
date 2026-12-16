@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { canDues } from '../api/auth';
+import { can } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import {
   deleteEntry, getDuesAccountNumber, getDuesBoard, saveDuesAccount, saveEntry, savePledges,
@@ -202,10 +202,10 @@ function EntryList({ title, entries, members, deposits, term, canEdit }: {
   );
 }
 
-/** 회비: 작정액·입금·연합회 송금. 관리자·회장·회계만 보고 적는다(DB 가 다시 막는다). */
+/** 회비: 작정액·입금·연합회 송금. 보기·관리 권한이 따로다(DB 가 다시 막는다). */
 export default function DuesPage() {
   const { user } = useAuth();
-  const allowed = canDues(user);
+  const allowed = can(user, 'DUES_VIEW');
   const current = termOf(todayIso());
   const [term, setTerm] = useState(current);
   const board = useQuery({ queryKey: ['dues', term], queryFn: () => getDuesBoard(term), staleTime: 0, refetchOnWindowFocus: true, enabled: allowed });

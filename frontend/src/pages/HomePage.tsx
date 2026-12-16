@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { can, canDues, canMembers, canViewNotices, roleLabel } from '../api/auth';
+import { can, roleLabel } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { getDuesBoard } from '../api/dues';
 import { getMealBoard } from '../api/meals';
@@ -10,7 +10,7 @@ import Icon, { type IconName } from '../components/Icons';
 import MemberCard from '../components/MemberDues';
 import NoticeLine from '../components/NoticeLine';
 import { useAuth } from '../contexts/auth';
-import { useCanMeals, useMyInfo } from '../hooks/useMyInfo';
+import { useMyInfo } from '../hooks/useMyInfo';
 import { memberDues, OFFERINGS, ofKind, sum, termOf, termProgress, won } from '../lib/dues';
 import { titleLabels } from '../lib/titles';
 import { mealLeaderOf, shortDate, todayIso, WEEKDAYS, weekday } from '../lib/weekly';
@@ -54,11 +54,11 @@ function MySpecial({ name }: { name: string }) {
 /** 홈: 내 요약, 업무 바로가기, 최근 공지, 이번 주 섬김. */
 export default function HomePage() {
   const { user } = useAuth();
-  const canNotices = canViewNotices(user);
-  const canMeals = useCanMeals();
+  const canNotices = can(user, 'NOTICE_VIEW');
+  const canMeals = can(user, 'MEAL_VIEW');
   const info = useMyInfo();
   const myTeam = info.data?.mealTeam;
-  const board = useQuery({ queryKey: ['meals'], queryFn: getMealBoard, enabled: !!myTeam });
+  const board = useQuery({ queryKey: ['meals'], queryFn: getMealBoard, enabled: canMeals && !!myTeam });
   const recent = useQuery({ queryKey: ['notices', 'recent'], queryFn: getRecentNotices, enabled: canNotices });
   const weekly = useQuery({ queryKey: ['notices', 'current-weekly'], queryFn: getCurrentWeekly, enabled: canNotices });
 
@@ -76,9 +76,10 @@ export default function HomePage() {
     ...(canNotices ? [{ path: '/notices', label: '공지', icon: 'megaphone' as const }] : []),
     ...(canMeals ? [{ path: '/meals', label: '식조', icon: 'meal' as const }] : []),
     ...(can(user, 'LIVING_BOX') ? [{ path: '/livingbox', label: '리빙박스', icon: 'box' as const }] : []),
-    ...(canMembers(user) ? [{ path: '/members', label: '회원관리', icon: 'people' as const }] : []),
+    ...(can(user, 'MEMBER') ? [{ path: '/members', label: '회원관리', icon: 'people' as const }] : []),
     { path: '/prayers', label: '기도제목', icon: 'heart' as const },
-    ...(canDues(user) ? [{ path: '/dues', label: '기관회비', icon: 'card' as const }, { path: '/special', label: '특별회비', icon: 'gift' as const }] : []),
+    ...(can(user, 'DUES_VIEW') ? [{ path: '/dues', label: '기관회비', icon: 'card' as const }] : []),
+    ...(can(user, 'SPECIAL_VIEW') ? [{ path: '/special', label: '특별회비', icon: 'gift' as const }] : []),
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];

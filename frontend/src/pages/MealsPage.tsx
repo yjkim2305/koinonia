@@ -9,7 +9,8 @@ import { getErrorMessage } from '../api/client';
 import Icon from '../components/Icons';
 import Modal from '../components/Modal';
 import { useDialog } from '../contexts/dialog';
-import { useCanMeals } from '../hooks/useMyInfo';
+import { can } from '../api/auth';
+import { useAuth } from '../contexts/auth';
 import { addDays, daysBetween, shortDate, todayIso, upcomingSunday, WEEKDAYS } from '../lib/weekly';
 
 const fmtDate = (iso: string) => {
@@ -179,11 +180,12 @@ function TeamForm({ team, candidates, onClose }: { team: MealTeamInfo; candidate
 /** 식조: 우리 조 다음 식조와 반찬(날짜·반찬은 우리 조 것만 내려온다), 조 편성표. */
 export default function MealsPage() {
   const dialog = useDialog();
-  const allowed = useCanMeals();
+  const { user } = useAuth();
+  const allowed = can(user, 'MEAL_VIEW');
   const [mealForm, setMealForm] = useState<Meal | 'new' | null>(null);
   const [teamForm, setTeamForm] = useState<MealTeamInfo | null>(null);
   // 여러 명이 같은 때 적으므로 화면을 열거나 돌아올 때마다 새로 받는다(글자뿐이라 작다)
-  const board = useQuery({ queryKey: ['meals'], queryFn: getMealBoard, staleTime: 0, refetchOnWindowFocus: true, enabled: !!allowed });
+  const board = useQuery({ queryKey: ['meals'], queryFn: getMealBoard, staleTime: 0, refetchOnWindowFocus: true, enabled: allowed });
   const remove = useMealMutation(deleteMeal);
 
   const confirmRemove = async (m: Meal) => {
@@ -193,8 +195,8 @@ export default function MealsPage() {
     })) remove.mutate(m.id, { onError: e => { void dialog.error(e); } });
   };
 
-  // 조가 없는 사람이 주소로 들어오면 처음 화면으로
-  if (allowed === false) return <Navigate to="/" replace />;
+  // 권한이 없는 사람이 주소로 들어오면 처음 화면으로
+  if (!allowed) return <Navigate to="/" replace />;
 
   const data = board.data;
   const today = todayIso();

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
-import { canMembers } from '../api/auth';
+import { can } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { deleteMember, saveDept, saveMember, type Member, type MemberInput } from '../api/members';
 import Icon from '../components/Icons';
@@ -138,7 +138,7 @@ function MemberItem({ member: m, today, open, onToggle, onEdit }: {
 /** 회원관리: 부별 연락처. 관리자, 회장, 1·2·3부 부장, 체크한 회원만 보고 쓴다(DB 의 RLS 가 다시 막는다). */
 export default function MembersPage() {
   const { user } = useAuth();
-  const allowed = canMembers(user);
+  const allowed = can(user, 'MEMBER');
   const [dept, setDept] = useState(ALL_DEPTS);
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);

@@ -1,7 +1,7 @@
 import { fromPostgrestError } from './client';
 import { supabase } from '../lib/supabase';
 
-/** 이 조에서 나는: 식조 권한·관리자(MANAGER), 식조장, 조원, 해당 없음(null). */
+/** 이 조에서 나는: 모든 조 관리(MANAGER), 우리 조 관리(LEADER), 조원, 해당 없음(null). */
 export type MealRole = 'MANAGER' | 'LEADER' | 'MEMBER' | null;
 
 export interface MealTeamInfo { team: string; leader: string; members: string[]; role: MealRole }

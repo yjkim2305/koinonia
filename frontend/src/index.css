@@ -3387,8 +3387,13 @@ details[open] > summary .row-arrow { transform: rotate(90deg); }
 
 /* ===== 회원 등록·권한 ===== */
 .member-input { resize: vertical; font-family: inherit; line-height: 1.7; }
-.perm-list { display: flex; flex-wrap: wrap; gap: 6px 12px; max-width: 320px; }
-.perm { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-900); cursor: pointer; }
+.perm-summary { color: var(--ink-700); font-size: 13px; line-height: 1.5; word-break: keep-all; }
+.perm-menu { min-width: 0; margin: 0; padding: 12px 0; border: 0; border-top: 1px solid var(--border); }
+.perm-menu:first-child { border-top: 0; }
+.perm-menu legend { float: left; width: 100%; padding: 0; color: var(--ink-900); font-size: 15px; font-weight: 700; }
+.perm-list { clear: both; display: flex; flex-wrap: wrap; column-gap: 18px; }
+.perm { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink-900); font-size: 15px; cursor: pointer; }
+.perm input { width: 20px; height: 20px; }
 .office-badge { background: var(--brand-100); color: var(--brand-500); }
 
 /* ===== 주간 공지 ===== */
