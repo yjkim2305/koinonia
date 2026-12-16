@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { login as loginApi } from '../api/auth';
 import { getErrorMessage } from '../api/client';
 import { useAuth } from '../contexts/auth';
@@ -64,6 +64,7 @@ export default function LoginPage() {
           {loading ? '로그인 중...' : '로그인'}
         </button>
       </form>
+      <Link to="/pledge" className="pledge-link">로그인 없이 회비 작정하기</Link>
     </AuthShell>
   );
 }

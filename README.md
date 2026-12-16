@@ -85,6 +85,7 @@ supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. m
 - 월별 납부는 입금한 달 몫으로 먼저 치고, 남으면 앞에 빈 달, 그다음 달 순으로 채운다(`memberMonths()`).
 - 회계 장부(`dues_ledger`)는 달마다 수입·지출을 적는 별도 기록이다. 입금 내역과 이어지지 않는다. 전년이월은 지난 회기에서 이어 오고, 직접 적으면(`dues_ledger_openings`) 그 금액부터 다시 센다.
 - 특별회비(`special_*`)는 월 작정액, 입금, 기관별 사용 내역을 적는다. 입금은 특별회비(`SPECIAL`)와 다른 용도(`OTHER`)로 나누고, 납부 현황은 특별회비만 센다. 회원이 아닌 사람은 이름만 적는다. 권한은 `SPECIAL_VIEW`·`SPECIAL` 이고, 일반 회원에게는 본인 것만 나간다. 통장(`special_account`)도 같은 방식으로 닫고, 기록은 `private.dues_account_log` 에 `fund = 'SPECIAL'` 로 남는다.
+- 회비 작정(`/pledge`)은 로그인 없이 쓴다. `pledge_submit()` 이 이름이 같은 회원의 월 작정액을 두 회비에 새로 넣는다. 이미 있는 금액은 바꾸지 않고, 바꾸는 것은 회비 관리 권한이 있는 사람만 한다. 10분에 60번까지 받고, 기록은 `select * from private.pledge_log order by id desc;` 로 본다.
 - 계좌번호와 실명은 저장소에 넣지 않는다. 화면에서 적는다.
 - 입금 통장(`dues_account`)은 닫혀 있다. `dues_board()` 는 뒤 4자리만 주고, 전체 번호는 `dues_account_number()`(조회 기록), 변경은 `dues_account_save()`(비밀번호 재확인, 15분에 5번 틀리면 잠금)로만 한다.
 - 통장 조회·변경 기록은 SQL Editor 에서 `select * from private.dues_account_log order by id desc;` 로 본다.

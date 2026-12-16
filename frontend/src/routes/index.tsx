@@ -4,6 +4,7 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import HomePage from '../pages/HomePage';
 import LivingBoxPage from '../pages/LivingBoxPage';
 import LoginPage from '../pages/LoginPage';
+import PledgePage from '../pages/PledgePage';
 import AccountPage from '../pages/AccountPage';
 import AdminPage from '../pages/AdminPage';
 import NoticesPage from '../pages/NoticesPage';
@@ -19,6 +20,7 @@ import BibleHighlightsPage from '../pages/BibleHighlightsPage';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  { path: '/pledge', element: <PledgePage /> }, // 로그인 없이 연다
   {
     element: (
       <ProtectedRoute>

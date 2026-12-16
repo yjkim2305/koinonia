@@ -3,6 +3,8 @@ import { todayIso } from './weekly';
 
 /** 회기는 12월에 시작해 다음 해 11월에 끝난다. 이름은 끝나는 해: 2027년 회기 = 2026.12 ~ 2027.11. DB 의 dues_board() 와 같다. */
 export const termOf = (iso: string) => Number(iso.slice(0, 4)) + (iso.slice(5, 7) === '12' ? 1 : 0);
+/** 작정을 받는 회기. 11월부터는 다음 회기. DB 의 pledge_submit() 과 같다. */
+export const pledgeTerm = (iso = todayIso()) => Number(iso.slice(0, 4)) + (Number(iso.slice(5, 7)) >= 11 ? 1 : 0);
 export const TERM_MONTHS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 export const termRange = (term: number) => ({ from: `${term - 1}-12-01`, to: `${term}-11-30` });
 

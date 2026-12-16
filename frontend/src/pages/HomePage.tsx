@@ -80,6 +80,7 @@ export default function HomePage() {
     { path: '/prayers', label: '기도제목', icon: 'heart' as const },
     ...(can(user, 'DUES_VIEW') ? [{ path: '/dues', label: '기관회비', icon: 'card' as const }] : []),
     ...(can(user, 'SPECIAL_VIEW') ? [{ path: '/special', label: '특별회비', icon: 'gift' as const }] : []),
+    { path: '/pledge', label: '회비 작정', icon: 'pencil' },
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
   ];

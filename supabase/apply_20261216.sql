@@ -1,9 +1,9 @@
--- 2026-12-16 SQL 20개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비, 특별회비 월별 납부, 메뉴별 권한)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
+-- 2026-12-16 SQL 21개(리빙박스, 회원관리, 기도제목, 생일, 부 배정, 기도제목 권한, 회비, 회비 통장 보호, 감사예물, 회비 열람 제한, 회계 장부, 특별회비, 특별회비 월별 납부, 메뉴별 권한, 로그인 없는 회비 작정)를 합친 파일. Supabase SQL Editor 에 전체를 붙여 한 번 실행한다.
 -- 이미 적용한 단계는 건너뛴다. 중간에 오류가 나면 전부 되돌아간다. supabase/migrations/ 의 파일을 모두 적용한 다음에 실행한다.
 
 begin;
 
--- ───── 1/20 living_box ─────
+-- ───── 1/21 living_box ─────
 do $step$ begin
 if to_regclass('public.living_items') is null then
 execute $body$
@@ -71,7 +71,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 2/20 living_box_no_qty ─────
+-- ───── 2/21 living_box_no_qty ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'living_items' and column_name = 'need_buy') then
 execute $body$
@@ -89,7 +89,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 3/20 living_box_view ─────
+-- ───── 3/21 living_box_view ─────
 do $step$ begin
 if true then
 execute $body$
@@ -100,7 +100,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 4/20 members ─────
+-- ───── 4/21 members ─────
 do $step$ begin
 if to_regclass('public.members') is null then
 execute $body$
@@ -204,7 +204,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 5/20 members_admin ─────
+-- ───── 5/21 members_admin ─────
 do $step$ begin
 if true then
 execute $body$
@@ -221,7 +221,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 6/20 members_prayer ─────
+-- ───── 6/21 members_prayer ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'prayer') then
 execute $body$
@@ -241,7 +241,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 7/20 member_birthdays ─────
+-- ───── 7/21 member_birthdays ─────
 do $step$ begin
 if to_regprocedure('public.member_birthdays()') is null then
 execute $body$
@@ -261,7 +261,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 8/20 members_birthday_fill ─────
+-- ───── 8/21 members_birthday_fill ─────
 do $step$ begin
 if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'birthday') = 'date' then
 execute $body$
@@ -290,7 +290,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 9/20 members_permission ─────
+-- ───── 9/21 members_permission ─────
 do $step$ begin
 if true then
 execute $body$
@@ -307,7 +307,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 10/20 members_assign_dept ─────
+-- ───── 10/21 members_assign_dept ─────
 do $step$ begin
 if true then
 execute $body$
@@ -350,7 +350,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 11/20 prayers_permission ─────
+-- ───── 11/21 prayers_permission ─────
 do $step$ begin
 if to_regprocedure('public.prayer_save(bigint, text)') is null then
 execute $body$
@@ -416,7 +416,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 12/20 prayers_own ─────
+-- ───── 12/21 prayers_own ─────
 do $step$ begin
 if true then
 execute $body$
@@ -459,7 +459,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 13/20 dues ─────
+-- ───── 13/21 dues ─────
 do $step$ begin
 if to_regclass('public.dues_deposits') is null then
 execute $body$
@@ -577,7 +577,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 14/20 dues_account_guard ─────
+-- ───── 14/21 dues_account_guard ─────
 do $step$ begin
 if to_regprocedure('public.dues_account_number()') is null then
 execute $body$
@@ -688,7 +688,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 15/20 dues_thanks_offering ─────
+-- ───── 15/21 dues_thanks_offering ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'dues_deposits' and column_name = 'kind') then
@@ -700,7 +700,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 16/20 dues_board_private ─────
+-- ───── 16/21 dues_board_private ─────
 do $step$ begin
 if true then
 execute $body$
@@ -735,7 +735,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 17/20 dues_ledger ─────
+-- ───── 17/21 dues_ledger ─────
 do $step$ begin
 if to_regclass('public.dues_ledger') is null then
 execute $body$
@@ -796,7 +796,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 18/20 special_dues ─────
+-- ───── 18/21 special_dues ─────
 do $step$ begin
 if to_regclass('public.special_pledges') is null then
 execute $body$
@@ -962,7 +962,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 19/20 special_monthly ─────
+-- ───── 19/21 special_monthly ─────
 do $step$ begin
 if not exists (select 1 from information_schema.columns
                 where table_schema = 'public' and table_name = 'special_deposits' and column_name = 'kind') then
@@ -1006,7 +1006,7 @@ $body$;
 end if;
 end $step$;
 
--- ───── 20/20 menu_permissions ─────
+-- ───── 20/21 menu_permissions ─────
 do $step$ begin
 if true then
 execute $body$
@@ -1178,6 +1178,67 @@ create policy special_expenses_view on public.special_expenses for select to aut
 alter policy special_pledges_all on public.special_pledges using ((select private.can_special())) with check ((select private.can_special()));
 alter policy special_deposits_all on public.special_deposits using ((select private.can_special())) with check ((select private.can_special()));
 alter policy special_expenses_all on public.special_expenses using ((select private.can_special())) with check ((select private.can_special()));
+$body$;
+end if;
+end $step$;
+
+-- ───── 21/21 public_pledge ─────
+do $step$ begin
+if true then
+execute $body$
+-- 회비 작정 화면(/pledge): 로그인하지 않은 사람도 이름과 월 작정액을 보낸다. 로그인 없이(anon) 부를 수 있는 쓰기 함수는 이것뿐이다.
+-- 주소를 아는 누구나 부를 수 있으므로 아직 작정이 없는 회원의 이번 작정만 새로 넣는다. 있는 금액은 바꾸지도 알려 주지도 않는다.
+create table if not exists private.pledge_log (
+  id        bigint generated always as identity primary key,
+  at        timestamptz not null default now(),
+  name      text not null,
+  term      int  not null,
+  dues      int,
+  special   int,
+  result    text not null
+);
+create index if not exists pledge_log_at on private.pledge_log (at);
+revoke all on private.pledge_log from public, anon, authenticated;
+
+-- 11월부터는 다음 회기 작정을 받는다. 화면의 pledgeTerm()(lib/dues.ts)과 같다.
+-- 틀린 이름도 기록해 횟수를 세야 하므로 예외 대신 status 를 준다: OK, NO_NAME, BUSY
+create or replace function public.pledge_submit(p_name text, p_dues int, p_special int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  nm       text := left(private.clean_name(p_name), 20);
+  t        int  := extract(year from (now() at time zone 'Asia/Seoul') + interval '2 months');
+  m        public.members;
+  r_dues   text;
+  r_special text;
+begin
+  if nm = '' or coalesce(p_dues, 0) < 0 or coalesce(p_special, 0) < 0 or coalesce(p_dues, 0) + coalesce(p_special, 0) = 0
+     or greatest(p_dues, p_special) > 10000000 then
+    raise exception '이름과 금액을 확인해 주세요. 한 달 금액은 1,000만원까지예요.' using hint = 'INVALID_INPUT';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pledge_submit', 0)); -- 동시에 보내 횟수를 피하지 못하게
+  if (select count(*) from private.pledge_log where at > now() - interval '10 minutes') >= 60 then
+    return jsonb_build_object('status', 'BUSY');
+  end if;
+  select * into m from public.members where lower(name) = lower(nm);
+  if not found then
+    insert into private.pledge_log (name, term, dues, special, result) values (nm, t, p_dues, p_special, 'NO_NAME');
+    return jsonb_build_object('status', 'NO_NAME');
+  end if;
+
+  if p_dues > 0 then
+    insert into public.dues_pledges (term, member_id, monthly) values (t, m.id, p_dues) on conflict do nothing;
+    r_dues := case when found then 'SAVED' else 'EXISTS' end;
+  end if;
+  if p_special > 0 then
+    insert into public.special_pledges (term, member_id, monthly) values (t, m.id, p_special) on conflict do nothing;
+    r_special := case when found then 'SAVED' else 'EXISTS' end;
+  end if;
+  insert into private.pledge_log (name, term, dues, special, result)
+  values (m.name, t, p_dues, p_special, concat_ws(' ', 'dues=' || r_dues, 'special=' || r_special));
+  return jsonb_build_object('status', 'OK', 'name', m.name, 'term', t, 'dues', r_dues, 'special', r_special);
+end $$;
+revoke execute on function public.pledge_submit(text, int, int) from public;
+grant execute on function public.pledge_submit(text, int, int) to anon, authenticated;
 $body$;
 end if;
 end $step$;
