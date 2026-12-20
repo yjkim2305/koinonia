@@ -524,11 +524,11 @@ function ChapterEndActions({ isRead, pending, group, next, onRead, onGo }: {
           {target ? (
             <>
               <button className="btn btn-secondary bible-end-undo" disabled={pending} onClick={() => onRead(true)}>
-                읽음만
+                읽음 표시
               </button>
               <button className="btn btn-primary bible-end-main" disabled={pending}
                 onClick={() => onRead(true, () => onGo(target.abbr, target.chapter))}>
-                읽음 표시하고 {targetLabel} →
+                다 읽었어요 · 다음 장 →
               </button>
             </>
           ) : (
