@@ -3739,3 +3739,4 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
   .bible-end-actions .btn { font-size: 14px; }
   .bible-end-undo { padding: 0 14px; }
 }
+.bible-chapter-read { margin-left: 8px; letter-spacing: 0; font-weight: 700; color: var(--success); }

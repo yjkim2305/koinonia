@@ -364,12 +364,6 @@ function BibleReader({ bookKey, chapter, selection, onToggleVerse, display, onCh
         {/* 장 단위 도구 — 절을 하나하나 고르지 않고 이 장을 통째로 다룬다 */}
         {data && (
           <div className="bible-chapter-tools">
-            <button className={`bible-tool${isRead ? ' on' : ''}`}
-              disabled={readMutation.isPending}
-              onClick={() => readMutation.mutate(!isRead)}
-              aria-pressed={isRead}>
-              {isRead ? '✓ 읽음' : '읽음'}
-            </button>
             <button className="bible-tool" onClick={handleChapterCopy}>장 복사</button>
             <button className="bible-tool" onClick={handleChapterShare}>장 공유</button>
             <Link className="bible-tool" to="/bible/highlights">형광펜</Link>
@@ -422,7 +416,11 @@ function BibleReader({ bookKey, chapter, selection, onToggleVerse, display, onCh
         <>
           {group && <GroupTodayBanner group={group} onGo={go} />}
           <header className="bible-chapter-heading">
-            <div className="bible-chapter-eyebrow">{data.testament === 'OLD' ? '구약' : '신약'}</div>
+            <div className="bible-chapter-eyebrow">
+              {data.testament === 'OLD' ? '구약' : '신약'}
+              {/* 읽음 표시는 장 끝에서 한다(다 읽으면 손가락이 거기 있다). 위에서는 상태만 보여 준다. */}
+              {isRead && <span className="bible-chapter-read">✓ 읽은 장</span>}
+            </div>
             <h1>{data.bookName} {data.chapter}장</h1>
             <div className="bible-chapter-rule" aria-hidden="true" />
           </header>
