@@ -3703,3 +3703,39 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .group-day-count { font-size: 12px; color: var(--ink-500); margin-top: 2px; }
 .group-day-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .group-day-link { display: inline-flex; align-items: center; text-decoration: none; min-height: 36px; font-size: 13px; }
+
+/* ── 성경 화면 — 기관읽기표 오늘치 띠 ── */
+.group-today {
+  max-width: 680px; margin: 14px auto 0;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px 10px 14px; border-radius: 12px;
+  background: var(--brand-50); border: 1px solid var(--brand-200);
+}
+.group-today.done { background: var(--surface-alt); border-color: var(--border); }
+.group-today-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-decoration: none; }
+.group-today-head { font-size: 12px; font-weight: 700; color: var(--brand-500); }
+.group-today.done .group-today-head { color: var(--success); }
+.group-today-range { font-size: 14px; font-weight: 700; color: var(--ink-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-today-count { font-size: 13px; font-weight: 700; color: var(--brand-600); white-space: nowrap; }
+.group-today-go {
+  flex-shrink: 0; min-height: 36px; padding: 0 12px; border-radius: 18px;
+  border: none; background: var(--brand-500); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+/* ── 성경 화면 — 장 끝 읽음 표시 ── */
+.bible-end { max-width: 680px; margin: 32px auto 0; display: flex; flex-direction: column; gap: 10px; }
+.bible-end-group {
+  align-self: center; font-size: 13px; font-weight: 600; color: var(--brand-600);
+  text-decoration: none; text-align: center;
+}
+.bible-end-actions { display: flex; gap: 8px; }
+.bible-end-actions .btn { min-height: 52px; border-radius: 26px; font-size: 15px; }
+.bible-end-main { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bible-end-undo { flex-shrink: 0; padding: 0 18px; }
+.bible-end-undo span { font-size: 12px; color: var(--ink-500); margin-left: 4px; }
+.bible-end.read .bible-end-undo { color: var(--success); font-weight: 700; }
+@media (max-width: 600px) {
+  .bible-end { margin-top: 24px; }
+  .bible-end-actions .btn { font-size: 14px; }
+  .bible-end-undo { padding: 0 14px; }
+}

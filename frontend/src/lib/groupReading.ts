@@ -79,3 +79,13 @@ export function segmentLabel(s: PlanSegment, useName = false): string {
   const book = useName ? s.name : s.abbr;
   return s.from === s.to ? `${book} ${s.from}` : `${book} ${s.from}-${s.to}`;
 }
+
+/**
+ * 성경 화면에 띄울 날 — 기간 중이면 오늘, 시작 전이면 첫날(미리 보기), 끝났으면 없음.
+ */
+export function bannerDay(plan: PlanDay[], today: string): { day: PlanDay; upcoming: boolean } | null {
+  if (plan.length === 0 || today > GROUP_PLAN_END) return null;
+  if (today < GROUP_PLAN_START) return { day: plan[0], upcoming: true };
+  const day = plan.find(d => d.date === today);
+  return day ? { day, upcoming: false } : null;
+}

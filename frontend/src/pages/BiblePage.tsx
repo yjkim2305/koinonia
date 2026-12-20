@@ -11,6 +11,8 @@ import {
   type SearchHit, type SelectedVerse, type Testament,
 } from '../api/bible';
 import { getErrorMessage } from '../api/client';
+import { GroupTodayBanner } from '../components/GroupToday';
+import { useGroupToday, type GroupToday } from '../lib/useGroupToday';
 import { copyText, shareText } from '../utils/share';
 import { clearLastRead, loadLastRead, saveLastRead } from '../utils/bibleProgress';
 import { loadSelection, saveSelection, MAX_SELECTION, type Selection } from '../utils/bibleSelection';
@@ -290,6 +292,7 @@ function BibleReader({ bookKey, chapter, selection, onToggleVerse, display, onCh
     queryKey: ['bible', 'reading'], queryFn: getReadingProgress });
   const isRead = !!data && !!progress?.books
     .find(b => b.bookId === data.bookId)?.readChapters.includes(data.chapter);
+  const group = useGroupToday(data ? { abbr: data.bookAbbr, chapter: data.chapter } : null);
 
   const readMutation = useMutation({
     mutationFn: (next: boolean) => (next
@@ -371,6 +374,7 @@ function BibleReader({ bookKey, chapter, selection, onToggleVerse, display, onCh
             <button className="bible-tool" onClick={handleChapterShare}>장 공유</button>
             <Link className="bible-tool" to="/bible/highlights">형광펜</Link>
             <Link className="bible-tool" to="/bible/reading">읽기표</Link>
+            <Link className="bible-tool" to="/bible/group">기관읽기표</Link>
             <button className={`bible-tool${displayOpen ? ' on' : ''}`}
               onClick={() => setDisplayOpen(o => !o)} aria-expanded={displayOpen}>
               가<span className="bible-tool-aa">가</span>
@@ -416,6 +420,7 @@ function BibleReader({ bookKey, chapter, selection, onToggleVerse, display, onCh
 
       {data && (
         <>
+          {group && <GroupTodayBanner group={group} onGo={go} />}
           <header className="bible-chapter-heading">
             <div className="bible-chapter-eyebrow">{data.testament === 'OLD' ? '구약' : '신약'}</div>
             <h1>{data.bookName} {data.chapter}장</h1>
@@ -446,6 +451,15 @@ function BibleReader({ bookKey, chapter, selection, onToggleVerse, display, onCh
             ))}
           </ol>
 
+          <ChapterEndActions
+            isRead={isRead}
+            pending={readMutation.isPending}
+            group={group}
+            next={data.next ? { abbr: data.next.bookAbbr, name: data.next.bookName, chapter: data.next.chapter } : null}
+            onRead={(read, then) => readMutation.mutate(read, { onSuccess: then })}
+            onGo={go}
+          />
+
           <div className="bible-nav">
             <button className="btn btn-secondary" disabled={!data.prev}
               onClick={() => data.prev && go(data.prev.bookAbbr, data.prev.chapter)}>
@@ -460,6 +474,70 @@ function BibleReader({ bookKey, chapter, selection, onToggleVerse, display, onCh
       )}
 
       {toolToast && <div className="bible-toast" role="status">{toolToast}</div>}
+    </div>
+  );
+}
+
+/* ─────────────────────── 장 끝 — 다 읽은 자리에서 바로 표시 ─────────────────────── */
+
+/**
+ * 다 읽으면 손가락은 맨 아래에 있다. 위의 '읽음' 버튼까지 올라가지 않게 여기서 표시하고 넘어간다.
+ * 기관읽기표 오늘 범위 안이면 범위 순서대로 잇는다(계 22 → 창 1 처럼 권 순서가 끊기는 날도).
+ */
+function ChapterEndActions({ isRead, pending, group, next, onRead, onGo }: {
+  isRead: boolean;
+  pending: boolean;
+  group: GroupToday | null;
+  next: { abbr: string; name: string; chapter: number } | null;
+  onRead: (read: boolean, then?: () => void) => void;
+  onGo: (abbr: string, chapter: number) => void;
+}) {
+  const inGroup = !!group && group.index >= 0;
+  const lastOfDay = inGroup && !group.nextInRange;
+  // 오늘 범위 안이면 범위의 다음 장, 마지막이면 넘어가지 않는다(오늘 분량 끝). 범위 밖이면 성경 순서대로.
+  const target = inGroup ? group.nextInRange : next;
+  const targetLabel = target && `${target.name} ${target.chapter}장`;
+
+  return (
+    <div className={`bible-end${isRead ? ' read' : ''}`}>
+      {inGroup && (
+        <Link to="/bible/group" className="bible-end-group">
+          {group.allRead
+            ? '🎉 오늘 기관읽기를 다 읽었어요'
+            : `오늘 기관읽기 ${group.readCount}/${group.chapters.length}장 · ${group.label}`}
+        </Link>
+      )}
+
+      {isRead ? (
+        <div className="bible-end-actions">
+          <button className="btn btn-secondary bible-end-undo" disabled={pending} onClick={() => onRead(false)}>
+            ✓ 읽음 <span>취소</span>
+          </button>
+          {target && (
+            <button className="btn btn-primary bible-end-main" onClick={() => onGo(target.abbr, target.chapter)}>
+              {targetLabel} →
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="bible-end-actions">
+          {target ? (
+            <>
+              <button className="btn btn-secondary bible-end-undo" disabled={pending} onClick={() => onRead(true)}>
+                읽음만
+              </button>
+              <button className="btn btn-primary bible-end-main" disabled={pending}
+                onClick={() => onRead(true, () => onGo(target.abbr, target.chapter))}>
+                읽음 표시하고 {targetLabel} →
+              </button>
+            </>
+          ) : (
+            <button className="btn btn-primary bible-end-main" disabled={pending} onClick={() => onRead(true)}>
+              {lastOfDay ? '읽음 표시 · 오늘 분량 끝' : '읽음 표시'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
