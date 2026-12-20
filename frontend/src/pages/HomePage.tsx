@@ -56,7 +56,7 @@ function MySpecial({ name }: { name: string }) {
   );
 }
 
-/** 홈: 내 요약, 업무 바로가기, 최근 공지, 이번 주 섬김. */
+/** 홈: 내 요약, 업무 바로가기, 최근 공지, 내 회비, 이번 주 섬김. */
 export default function HomePage() {
   const { user } = useAuth();
   const titles = [...(user?.role === 'ADMIN' ? [roleLabel(user.role)] : []), ...titleLabels(user?.titles)];
@@ -123,39 +123,39 @@ export default function HomePage() {
         </div>
       </section>
 
+      {canNotices && (
+        <section className="block">
+          <div className="block-head">
+            <h2 className="section-title">공지사항</h2>
+            <Link to="/notices" className="block-more">더보기<Icon name="chevron" size={14} /></Link>
+          </div>
+          <div className="list-card">
+            {recent.isPending && <div className="list-empty">불러오는 중...</div>}
+            {recent.isError && <div className="list-empty" role="alert">{getErrorMessage(recent.error)}</div>}
+            {recent.data?.length === 0 && <div className="list-empty">아직 공지가 없어요.</div>}
+            {recent.data?.map(n => <Link key={n.id} to={`/notices?open=${n.id}`} className="list-row"><NoticeLine notice={n} /></Link>)}
+          </div>
+        </section>
+      )}
+
       {user && <MyDues name={user.name} />}
       {user && <MySpecial name={user.name} />}
 
       {canNotices && (
-        <>
-          <section className="block">
-            <div className="block-head">
-              <h2 className="section-title">공지사항</h2>
-              <Link to="/notices" className="block-more">더보기<Icon name="chevron" size={14} /></Link>
-            </div>
-            <div className="list-card">
-              {recent.isPending && <div className="list-empty">불러오는 중...</div>}
-              {recent.isError && <div className="list-empty" role="alert">{getErrorMessage(recent.error)}</div>}
-              {recent.data?.length === 0 && <div className="list-empty">아직 공지가 없어요.</div>}
-              {recent.data?.map(n => <Link key={n.id} to={`/notices?open=${n.id}`} className="list-row"><NoticeLine notice={n} /></Link>)}
-            </div>
-          </section>
-
-          <section className="block">
-            <h2 className="section-title">{weekly.data && weekly.data.week_date > today ? '다가오는 주 섬김' : '이번 주 섬김'}</h2>
-            <div className="list-card">
-              {weekly.isPending && <div className="list-empty">불러오는 중...</div>}
-              {weekly.isError && <div className="list-empty" role="alert">{getErrorMessage(weekly.error)}</div>}
-              {weekly.data === null && <div className="list-empty">이번 주 주간 공지가 올라오면 여기에 보여요.</div>}
-              {w && duties.map(([label, value, extra]) => (
-                <div key={label} className="duty-row">
-                  <span className="duty-label">{label}</span><strong>{value || '-'}</strong>
-                  {extra && <span className="duty-extra">{extra}</span>}
-                </div>
-              ))}
-            </div>
-          </section>
-        </>
+        <section className="block">
+          <h2 className="section-title">{weekly.data && weekly.data.week_date > today ? '다가오는 주 섬김' : '이번 주 섬김'}</h2>
+          <div className="list-card">
+            {weekly.isPending && <div className="list-empty">불러오는 중...</div>}
+            {weekly.isError && <div className="list-empty" role="alert">{getErrorMessage(weekly.error)}</div>}
+            {weekly.data === null && <div className="list-empty">이번 주 주간 공지가 올라오면 여기에 보여요.</div>}
+            {w && duties.map(([label, value, extra]) => (
+              <div key={label} className="duty-row">
+                <span className="duty-label">{label}</span><strong>{value || '-'}</strong>
+                {extra && <span className="duty-extra">{extra}</span>}
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
