@@ -3627,3 +3627,79 @@ button.prayer-text:disabled { opacity: 1; cursor: default; }
 .form-group.dues-pledge input { text-align: right; }
 .dues-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dues-pair > * { min-width: 0; }
+
+/* ── 기관 성경읽기표(달력) ── */
+.group-reading-summary {
+  padding: 16px 18px; margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.group-reading-summary-label { font-size: 12px; font-weight: 700; color: var(--brand-500); }
+.group-reading-summary-main { font-size: 17px; font-weight: 700; color: var(--ink-900); margin-top: 4px; }
+.group-reading-summary-count { font-size: 13px; color: var(--ink-500); white-space: nowrap; }
+.group-reading-summary-count strong { font-size: 22px; color: var(--brand-600); }
+
+.group-cal { padding: 14px; margin-bottom: 16px; }
+.group-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.group-cal-head .btn { min-width: 40px; font-size: 18px; }
+.group-cal-title { font-size: 17px; font-weight: 700; color: var(--ink-900); }
+.group-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.group-cal-weekday { text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-500); padding: 4px 0; }
+.group-cal-weekday.sun { color: var(--danger); }
+.group-cal-weekday.sat { color: var(--info); }
+.group-cal-cell {
+  min-height: 78px; padding: 5px 4px; text-align: left;
+  display: flex; flex-direction: column; gap: 3px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  color: var(--ink-900); font: inherit; cursor: pointer; overflow: hidden;
+}
+.group-cal-cell.empty { border: none; background: transparent; cursor: default; }
+.group-cal-cell.off { background: var(--surface-alt); color: var(--ink-300); cursor: default; }
+.group-cal-cell.read { background: var(--brand-50); }
+.group-cal-cell.today { border-color: var(--brand-400); border-width: 2px; }
+.group-cal-cell.selected { box-shadow: 0 0 0 2px var(--brand-300); }
+.group-cal-date { font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+.group-cal-cell.sun .group-cal-date { color: var(--danger); }
+.group-cal-check { color: var(--success); font-size: 12px; }
+.group-cal-range { display: flex; flex-direction: column; font-size: 11px; line-height: 1.35; color: var(--ink-700); word-break: keep-all; }
+.group-cal-seg { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.group-cal-seg b { font-weight: 700; color: var(--brand-600); }
+.group-cal-title { display: flex; align-items: center; gap: 8px; }
+.group-cal-today-btn {
+  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--brand-300);
+  background: var(--brand-50); color: var(--brand-700); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+
+/* 폰 — 7칸이 들어가려면 칸이 46px 남짓. 달력은 화면 끝까지 펴고, 범위는 '권 / 장' 두 줄로 쌓는다. */
+@media (max-width: 860px) {
+  .group-reading-summary { padding: 14px 16px; }
+  .group-reading-summary-main { font-size: 16px; }
+  .group-cal {
+    margin-left: calc(4px - var(--pad-x, 16px)); margin-right: calc(4px - var(--pad-x, 16px));
+    padding: 12px 4px 8px; touch-action: pan-y;
+  }
+  .group-cal-head { padding: 0 8px; margin-bottom: 8px; }
+  .group-cal-grid { gap: 2px; }
+  .group-cal-cell { min-height: 70px; padding: 4px 3px 5px; border-radius: 6px; gap: 2px; }
+  .group-cal-cell.today { border-width: 1.5px; }
+  /* 기간 밖 주(12월 1~19일 등)는 낮게 접어 첫 화면에 읽을 날이 바로 보이게 */
+  .group-cal-cell.off, .group-cal-cell.empty { min-height: 34px; }
+  .group-cal-date { font-size: 11px; }
+  .group-cal-check { font-size: 10px; }
+  .group-cal-range { gap: 2px; font-size: 11px; line-height: 1.2; letter-spacing: -0.4px; }
+  .group-cal-seg { display: flex; flex-direction: column; }
+  .group-cal-seg b { font-size: 11px; }
+  .group-cal-seg span { color: var(--ink-900); font-weight: 600; }
+  .group-day { padding: 14px 16px; scroll-margin-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .group-day-head .btn { min-height: 40px; padding: 0 14px; }
+  .group-day-link { min-height: 40px; padding: 0 14px; font-size: 14px; }
+}
+@media (max-width: 360px) {
+  .group-cal-range, .group-cal-seg b { font-size: 10px; }
+}
+
+.group-day { padding: 16px 18px; }
+.group-day-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.group-day-date { font-size: 15px; font-weight: 700; color: var(--ink-900); }
+.group-day-count { font-size: 12px; color: var(--ink-500); margin-top: 2px; }
+.group-day-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.group-day-link { display: inline-flex; align-items: center; text-decoration: none; min-height: 36px; font-size: 13px; }

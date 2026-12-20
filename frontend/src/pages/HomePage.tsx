@@ -89,6 +89,7 @@ export default function HomePage() {
     { path: '/pledge', label: '회비 작정', icon: 'pencil' },
     { path: '/bible', label: '성경', icon: 'book' },
     { path: '/bible/reading', label: '읽기표', icon: 'check' },
+    { path: '/bible/group', label: '기관읽기표', icon: 'check' },
   ];
   const w = weekly.data?.weekly;
   const leader = w && mealLeaderOf(w);

@@ -31,6 +31,7 @@ const baseItems: MenuItem[] = [
   { id: 'ledger', path: '/dues/ledger', label: '회계 장부', icon: 'card', unlisted: true },
   { id: 'bible', path: '/bible', label: '성경', icon: 'book' },
   { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check' },
+  { id: 'groupReading', path: '/bible/group', label: '기관읽기표', icon: 'check' },
   { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter', unlisted: true },
   { id: 'account', path: '/account', label: '내 정보', icon: 'user' },
 ];
