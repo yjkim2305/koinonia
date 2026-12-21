@@ -32,6 +32,7 @@ const baseItems: MenuItem[] = [
   { id: 'bible', path: '/bible', label: '성경', icon: 'book' },
   { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check', unlisted: true }, // 메뉴에서 숨김. 주소로는 들어간다
   { id: 'groupReading', path: '/bible/group', label: '기관읽기표', icon: 'check' },
+  { id: 'readingStatus', path: '/bible/status', label: '읽기 현황', title: '성경읽기 현황', icon: 'people' },
   { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter', unlisted: true },
   { id: 'account', path: '/account', label: '내 정보', icon: 'user' },
 ];
@@ -56,7 +57,7 @@ export default function Layout() {
   useEffect(() => {
     tabs.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [pathname]);
-  const hidden = [!can(user, 'NOTICE_VIEW') && 'notices', !can(user, 'MEAL_VIEW') && 'meals', !can(user, 'LIVING_BOX') && 'living', !can(user, 'MEMBER') && 'members', !can(user, 'DUES_VIEW') && 'dues', !can(user, 'SPECIAL_VIEW') && 'special'];
+  const hidden = [!can(user, 'NOTICE_VIEW') && 'notices', !can(user, 'MEAL_VIEW') && 'meals', !can(user, 'LIVING_BOX') && 'living', !can(user, 'MEMBER') && 'members', !can(user, 'DUES_VIEW') && 'dues', !can(user, 'SPECIAL_VIEW') && 'special', !can(user, 'READING_VIEW') && 'readingStatus'];
   const items = [...baseItems.filter(i => !i.unlisted && !hidden.includes(i.id)), ...(canAdmin(user) ? [adminItem] : [])];
   const current = [...baseItems, adminItem].find(i => i.path === pathname) ?? baseItems.find(i => isItemActive(i.path, pathname));
   // 읽기표와 같은 캐시 키 — 장을 읽음 표시하면 카드도 바로 따라간다

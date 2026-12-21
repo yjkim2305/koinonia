@@ -2,7 +2,7 @@
 
 공동체 통합 앱. 서버 없이 GitHub Pages(정적 화면) + Supabase(DB·로그인)로 돈다.
 
-- 지금 되는 것: 공지(일반·주간 포스터), 식조(편성·반찬), 리빙박스(물품·살 것), 회원관리(연락처), 기도제목, 기관회비(회계 장부), 특별회비, 성경(읽기·검색·읽기표·형광펜), 회원 등록·권한 관리
+- 지금 되는 것: 공지(일반·주간 포스터), 식조(편성·반찬), 리빙박스(물품·살 것), 회원관리(연락처), 기도제목, 기관회비(회계 장부), 특별회비, 성경(읽기·검색·읽기표·형광펜·기관읽기표·읽기 현황), 회원 등록·권한 관리
 - 화면 디자인 기준(색·크기·레이아웃)은 `docs/README.md`
 
 ```
@@ -12,13 +12,14 @@ frontend/              Vite + React 19 → GitHub Pages
   src/api/auth.ts      로그인·권한 목록(PERMISSION_MENUS)
 supabase/migrations/   테이블·RLS·함수(기본)
 supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. migrations 다음에 실행
+supabase/apply_20261221.sql  성경읽기 현황. apply_20261216 다음에 실행
 .github/workflows/pages.yml   main 에 push → 빌드 → 배포
 ```
 
 ## 처음 설정(한 번)
 
 1. supabase.com 에서 **새 프로젝트**를 만든다. 은혜성경 프로젝트와 같이 쓰지 않는다(테이블 이름이 겹친다).
-2. SQL Editor 에 `supabase/migrations/` 의 파일을 이름 순서대로 하나씩 붙여 실행하고, 마지막에 `supabase/apply_20261216.sql` 을 실행한다.
+2. SQL Editor 에 `supabase/migrations/` 의 파일을 이름 순서대로 하나씩 붙여 실행하고, 그다음 `supabase/apply_20261216.sql`, `supabase/apply_20261221.sql` 을 차례로 실행한다.
 3. Authentication → Sign In / Providers → **Allow new user signups 끄기**(권장. 켜져 있어도 DB 트리거가 막는다).
    Email 제공자는 켜 둔다.
 4. GitHub 저장소 → Settings → Secrets and variables → Actions → **Variables**:
@@ -89,6 +90,12 @@ supabase/apply_20261216.sql  리빙박스·회원관리·기도제목·회비. m
 - 계좌번호와 실명은 저장소에 넣지 않는다. 화면에서 적는다.
 - 입금 통장(`dues_account`)은 닫혀 있다. `dues_board()` 는 뒤 4자리만 주고, 전체 번호는 `dues_account_number()`(조회 기록), 변경은 `dues_account_save()`(비밀번호 재확인, 15분에 5번 틀리면 잠금)로만 한다.
 - 통장 조회·변경 기록은 SQL Editor 에서 `select * from private.dues_account_log order by id desc;` 로 본다.
+
+## 성경읽기 현황
+
+- `/bible/status`. 계정이 있는 회원을 회장, 1부·2부·3부(미배정)로 묶어 통독 %, 최근 읽은 장, 기관읽기표를 첫날부터 빠짐없이 어디까지 읽었는지, 오늘까지 밀린 장 수, 고른 주(일~토)와 그 달 분량을 다 읽었는지 보여 준다.
+- 읽은 기록은 회원이 성경·기관읽기표에서 읽음 표시한 `reading_marks` 다. 남의 기록은 RLS 로 막혀 있어 `reading_status()` 로만 나가고, 읽은 장을 `권 번호 × 1000 + 장` 으로 준다. 기관읽기표 계산은 화면(`lib/groupReading.ts`, `lib/readingStatus.ts`)이 한다.
+- 권한은 `READING_VIEW`(관리 화면의 "성경읽기 현황 보기"). 없으면 메뉴도 안 보이고 함수는 빈 목록을 준다. `apply_20261221.sql` 을 처음 실행할 때만 회장·부장·차장에게 켜 준다.
 
 ## 개발
 

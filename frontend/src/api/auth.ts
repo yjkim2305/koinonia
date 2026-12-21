@@ -17,6 +17,7 @@ export const PERMISSION_MENUS = [
   { menu: '기도제목', levels: [{ key: 'PRAYER', label: '모두 수정' }], hint: '끄더라도 누구나 보고 자기 것은 고쳐요.' },
   { menu: '기관회비·회계 장부', levels: [{ key: 'DUES_VIEW', label: '보기' }, { key: 'DUES', label: '관리' }], hint: '보기도 모든 회원의 납부 내역이 보여요. 계좌번호 전체는 관리만 봐요.' },
   { menu: '특별회비', levels: [{ key: 'SPECIAL_VIEW', label: '보기' }, { key: 'SPECIAL', label: '관리' }], hint: '보기도 모든 회원의 납부 내역이 보여요. 계좌번호 전체는 관리만 봐요.' },
+  { menu: '성경읽기 현황', levels: [{ key: 'READING_VIEW', label: '보기' }], hint: '모든 회원이 성경을 어디까지 읽었는지, 기관읽기표를 따라오는지 봐요.' },
 ] as const;
 export type Permission = (typeof PERMISSION_MENUS)[number]['levels'][number]['key'];
 
