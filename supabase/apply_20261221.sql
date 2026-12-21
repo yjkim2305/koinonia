@@ -36,7 +36,7 @@ begin
   end if;
 end $$;
 
--- 계정이 있는 회원 모두. 읽은 장은 권 번호 × 1000 + 장(창 1 = 1001, 계 22 = 66022)으로 준다.
+-- 계정이 있는 회원 모두(관리자 계정은 뺀다). 읽은 장은 권 번호 × 1000 + 장(창 1 = 1001, 계 22 = 66022)으로 준다.
 -- last_chapter 는 가장 최근에 읽음 표시한 장. 권한이 없으면 빈 목록.
 drop function if exists public.reading_status();
 create function public.reading_status()
@@ -48,7 +48,7 @@ language sql stable security definer set search_path = '' as $$
          max(r.read_at)
     from public.profiles p
     left join public.reading_marks r on r.user_id = p.id
-   where private.can('READING_VIEW')
+   where private.can('READING_VIEW') and p.role = 'MEMBER'
    group by p.id
    order by p.name
 $$;

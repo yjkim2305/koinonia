@@ -1,7 +1,7 @@
 import { fromPostgrestError } from './client';
 import { supabase } from '../lib/supabase';
 
-/** 성경읽기 현황 한 줄 — 계정이 있는 회원 한 명. chapters 는 권 번호 × 1000 + 장(창 1 = 1001). */
+/** 성경읽기 현황 한 줄 — 계정이 있는 회원 한 명(관리자 계정은 오지 않는다). chapters 는 권 번호 × 1000 + 장(창 1 = 1001). */
 export interface ReadingStatusRow {
   id: string;
   name: string;
