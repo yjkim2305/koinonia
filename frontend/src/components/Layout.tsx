@@ -30,7 +30,7 @@ const baseItems: MenuItem[] = [
   { id: 'special', path: '/special', label: '특별회비', icon: 'gift' },
   { id: 'ledger', path: '/dues/ledger', label: '회계 장부', icon: 'card', unlisted: true },
   { id: 'bible', path: '/bible', label: '성경', icon: 'book' },
-  { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check' },
+  { id: 'reading', path: '/bible/reading', label: '읽기표', title: '성경읽기표', icon: 'check', unlisted: true }, // 메뉴에서 숨김. 주소로는 들어간다
   { id: 'groupReading', path: '/bible/group', label: '기관읽기표', icon: 'check' },
   { id: 'highlights', path: '/bible/highlights', label: '형광펜', title: '내 형광펜', icon: 'highlighter', unlisted: true },
   { id: 'account', path: '/account', label: '내 정보', icon: 'user' },

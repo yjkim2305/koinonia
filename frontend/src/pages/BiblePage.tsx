@@ -367,7 +367,6 @@ function BibleReader({ bookKey, chapter, selection, onToggleVerse, display, onCh
             <button className="bible-tool" onClick={handleChapterCopy}>장 복사</button>
             <button className="bible-tool" onClick={handleChapterShare}>장 공유</button>
             <Link className="bible-tool" to="/bible/highlights">형광펜</Link>
-            <Link className="bible-tool" to="/bible/reading">읽기표</Link>
             <Link className="bible-tool" to="/bible/group">기관읽기표</Link>
             <button className={`bible-tool${displayOpen ? ' on' : ''}`}
               onClick={() => setDisplayOpen(o => !o)} aria-expanded={displayOpen}>

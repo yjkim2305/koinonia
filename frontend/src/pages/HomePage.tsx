@@ -88,7 +88,6 @@ export default function HomePage() {
     ...(can(user, 'SPECIAL_VIEW') ? [{ path: '/special', label: '특별회비', icon: 'gift' as const }] : []),
     { path: '/pledge', label: '회비 작정', icon: 'pencil' },
     { path: '/bible', label: '성경', icon: 'book' },
-    { path: '/bible/reading', label: '읽기표', icon: 'check' },
     { path: '/bible/group', label: '기관읽기표', icon: 'check' },
   ];
   const w = weekly.data?.weekly;
